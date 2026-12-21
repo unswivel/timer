@@ -121,12 +121,26 @@ Key principles:
 
 ## Colors
 
-The palette is rooted in the "Soil and Steel" metaphor. Instead of digital blacks or neon blues, we use high-pigment earthy tones that provide a stable, low-fatigue environment.
+There are two themes, each with a light and a dark mode. By default the app uses **Steel** and follows the system light/dark setting. The implementation is `src/styles/themes.css`; keep it and this section in step. The tokens in the front matter above are the Steel dark palette.
 
-- **Primary (Steel Blue - #2a3b53):** Used for structural elements, primary actions, and indicators of stability.
-- **Secondary & Tertiary (The Harvest - #dea96a, #f7d790):** These warm tones provide optimism and highlight key information. Use these for progress indicators, success states, and subtle highlights.
-- **Accent (Deep Oxide - #2d1613):** A "slash" against bottlenecks. Use sparingly for destructive actions or to draw attention to critical manual constraints.
-- **Foundation (Soil & Timber - #2a170f, #4d403a):** These form the base of the UI. Backgrounds should use the Soil hex, while containers and cards use the Timber hex to create tonal separation.
+- **Steel:** neutral surfaces with steel blue structure.
+- **Soil & Timber:** the "Soil and Steel" metaphor in full. High-pigment earth tones give a stable, low-fatigue environment.
+
+| Role | Steel light | Steel dark | Soil light | Soil dark |
+| --- | --- | --- | --- | --- |
+| Background | #fbf9fb | #131315 | #fbf4ec | #2a170f (Soil) |
+| Text | #1b1b1d | #e4e2e4 | #2a170f | #f3e9e2 |
+| Card surface | #f0eef0 | #1f2021 | #f2e7db | #382720 |
+| Raised surface | #e4e2e4 | #343537 | #e6d6c8 | #4d403a (Timber) |
+| Secondary text | #44474d | #c4c6cd | #5c4a40 | #d6c6bc |
+| Border | #c4c6cd | #44474d | #cfbbab | #6b5a52 |
+| Accent text and controls | #4e5f79 | #b6c7e5 | #2a3b53 | #f7d790 |
+| Harvest highlight | #80561d | #f4bc7b | #80561d | #dea96a |
+| Selected navigation | #d4e3ff | #2a3b53 | #f7d790 | #4d403a |
+
+- **Primary action (Steel Blue, #2a3b53):** the same in every theme and mode, with white text.
+- **Harvest highlight:** progress rings, selection, net totals and negative tags.
+- **Deep Oxide (#2d1613):** reserved for destructive actions. Not yet used.
 
 ## Typography
 
@@ -136,7 +150,7 @@ Hierarchy is established through weight and scale rather than decorative flouris
 
 ## Layout & Spacing
 
-The layout follows a **Fixed Grid** philosophy. Content is contained within a 1280px maximum width to maintain focus and prevent "information drift" on wide monitors.
+The app is a phone-style single column, at most 480px wide and centred on larger screens: an app bar, scrolling content and bottom navigation. Primary controls stay on screen on small and landscape phones. The 1280px fixed grid below applies only to any future wide layout.
 
 - **Grid:** A 12-column grid system is used for desktop, 6-column for tablet, and 2-column for mobile.
 - **Rhythm:** All spacing (padding, margins, gaps) must be multiples of the 8px base unit.
@@ -146,7 +160,7 @@ The layout follows a **Fixed Grid** philosophy. Content is contained within a 12
 
 Depth is conveyed through **Tonal Layering** and **Micro-Insets** rather than floating shadows. 
 
-- **Surface Tiers:** The "Soil" (#2a170f) is the lowest level. "Timber" (#4d403a) surfaces sit on top. Active workspaces or focused cards use a slightly lightened version of Timber.
+- **Surface Tiers:** The background is the lowest level. Card surfaces sit on it, and raised surfaces (selected or floating elements) sit above those.
 - **Tactile Borders:** Instead of drop shadows, use 1px solid borders. For interactive elements, use a "top-light" effect—a subtle 1px border-top that is slightly lighter than the surface to simulate a physical edge catching the light.
 - **Depth of Field:** Background blurs (Backdrop Filter: 12px) are used only for modal overlays to keep the user focused on the task at hand without losing the context of the "workshop."
 
@@ -162,23 +176,27 @@ The shape language is **Subdued and Functional**. We use a "Soft" corner radius 
 
 ### Buttons
 - **Primary:** Steel Blue (#2a3b53) background with white text. No gradient. 1px inset top-border for tactile feel.
-- **Secondary:** Transparent background with a 2px Timber (#4d403a) border. 
+- **Secondary:** Transparent background with a 2px border in the Border colour.
 - **Destructive:** Deep Oxide (#2d1613) with high-contrast text.
 
 ### Inputs & Fields
-- Fields should have a Soil (#2a170f) background and a 1px Timber border. 
-- On focus, the border changes to Steel Blue, and a subtle inner glow is applied to simulate depth.
+- Fields use the Background colour with a 1px border.
+- On focus, a 2px outline in the accent colour is shown.
 
 ### Cards
 - Used for grouping related tools or data. 
-- Background: Timber (#4d403a). 
-- Border: 1px solid, slightly lighter than the background to define the edge.
+- Background: Card surface.
+- Border: 1px solid in the Border colour.
 
 ### Chips & Tags
 - Used for status and categorization.
 - Use a pill-shape (though the design system is generally square, chips are the exception for distinctness).
-- Backgrounds use muted versions of the secondary (Harvest) colors.
+- Selected chips take the Raised surface with a Harvest border.
+- Negative tags have a dashed Harvest border, so they do not rely on colour alone.
 
 ### Lists
-- Data lists should use "Zebra Striping" with very low contrast between the two soil tones to maintain legibility in dense data views.
-- Dividers should be 1px solid Timber.
+- Data lists should use "Zebra Striping" with very low contrast between the background and Card surface.
+- Dividers are 1px solid in the Border colour.
+
+### Time
+- Show durations with units (`05m 07.21s`, `1h 05m 32s`), never colon-separated, and use tabular figures.
