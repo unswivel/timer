@@ -1,0 +1,163 @@
+---
+import Icon from './Icon.astro';
+---
+
+<section class="stopwatch" data-status="idle">
+	<div class="dial" role="timer" aria-label="Elapsed time">
+		<span class="dial-main">00:00</span>
+		<span class="dial-fraction">00</span>
+	</div>
+
+	<ol class="lap-list" aria-label="Laps: number, lap time, total time" reversed></ol>
+
+	<div class="controls">
+		<button type="button" class="control control-reset" aria-label="Reset" disabled>
+			<Icon name="reset" />
+		</button>
+		<button type="button" class="control control-toggle" aria-label="Start" disabled>
+			<Icon name="play" class="icon-play" />
+			<Icon name="pause" class="icon-pause" />
+		</button>
+		<button type="button" class="control control-lap" aria-label="Lap" disabled>
+			<Icon name="lap" />
+		</button>
+	</div>
+</section>
+
+<script>
+	import '../scripts/stopwatch-view';
+</script>
+
+<style>
+	.stopwatch {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: calc(var(--space) * 3);
+		min-height: 0;
+	}
+
+	.dial {
+		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: min(72vw, 38dvh, 320px);
+		aspect-ratio: 1;
+		margin-block: auto;
+		border: 8px solid var(--color-surface-container-highest);
+		border-radius: 50%;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stopwatch[data-status='running'] .dial {
+		border-color: var(--color-secondary);
+	}
+
+	.dial-main {
+		font-size: clamp(32px, 9dvh, 64px);
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
+	.dial-fraction {
+		color: var(--color-secondary);
+		font-size: 32px;
+		line-height: 40px;
+	}
+
+	.lap-list {
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-y: auto;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lap-list:empty {
+		display: none;
+	}
+
+	/* Once there are laps, the dial moves up to make room for them. */
+	.stopwatch:has(.lap) {
+		.dial {
+			margin-block: 0;
+		}
+
+		.lap-list {
+			flex: 1;
+			min-height: 0;
+		}
+	}
+
+	/* Rows are created by script, so they need global selectors. */
+	.lap-list :global(.lap) {
+		display: grid;
+		grid-template-columns: 1fr 2fr 2fr;
+		padding: var(--space) calc(var(--space) * 2);
+		border-bottom: 1px solid var(--color-outline-variant);
+		text-align: right;
+	}
+
+	.lap-list :global(.lap:nth-child(odd)) {
+		background: var(--color-surface-container);
+	}
+
+	.lap-list :global(.lap span:first-child) {
+		color: var(--color-on-surface-variant);
+		text-align: left;
+	}
+
+	.controls {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: calc(var(--space) * 3);
+		margin-top: auto;
+	}
+
+	.control {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		padding: 0;
+		border: 2px solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--color-on-background);
+		cursor: pointer;
+	}
+
+	.control:disabled {
+		opacity: 0.38;
+		cursor: default;
+	}
+
+	.control-toggle {
+		width: 112px;
+		height: 80px;
+		border: 0;
+		border-top: 1px solid var(--color-on-primary-container);
+		background: var(--color-primary-container);
+		color: var(--color-on-primary-action);
+	}
+
+	.control-toggle :global(.icon) {
+		width: 32px;
+		height: 32px;
+	}
+
+	.control-toggle :global(.icon-pause),
+	.stopwatch[data-status='running'] .control-toggle :global(.icon-play) {
+		display: none;
+	}
+
+	.stopwatch[data-status='running'] .control-toggle :global(.icon-pause) {
+		display: block;
+	}
+</style>

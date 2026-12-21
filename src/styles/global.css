@@ -1,0 +1,48 @@
+@import './themes.css';
+
+/* Shape and spacing tokens from DESIGN.md. */
+:root {
+	--radius: 0.25rem;
+	--radius-card: 0.5rem;
+	--space: 8px;
+	--space-margin: 16px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+}
+
+body {
+	background: var(--color-background);
+	color: var(--color-on-background);
+	font: 400 16px/24px var(--font-inter);
+	-webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
