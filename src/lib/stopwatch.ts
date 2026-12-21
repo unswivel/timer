@@ -17,6 +17,12 @@ export interface Stopwatch {
 	project?: string;
 	/** Optional lap names, keyed by index into `laps`. */
 	lapNames?: Record<number, string>;
+	/** Tags on the run as a whole. */
+	tags?: string[];
+	/** Tags of recorded laps, keyed by index into `laps`. */
+	lapTags?: Record<number, string[]>;
+	/** Tags of the lap in progress. They move to the lap when it is recorded. */
+	currentTags?: string[];
 }
 
 export const initial: Stopwatch = { startedAt: null, accumulated: 0, laps: [] };
@@ -32,7 +38,12 @@ export const toggle = (watch: Stopwatch, now = Date.now()): Stopwatch =>
 export const lap = (watch: Stopwatch, now = Date.now()): Stopwatch => ({
 	...watch,
 	laps: [...watch.laps, elapsed(watch, now)],
+	lapTags: { ...watch.lapTags, [watch.laps.length]: watch.currentTags ?? [] },
+	currentTags: [],
 });
+
+export const recordedLaps = (watch: Stopwatch) =>
+	watch.laps.map((total, index) => ({ total, name: watch.lapNames?.[index], tags: watch.lapTags?.[index] }));
 
 /** An empty name removes the lap's name. */
 export function nameLap(watch: Stopwatch, index: number, name: string): Stopwatch {

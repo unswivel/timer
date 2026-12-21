@@ -1,6 +1,8 @@
 import { list, write } from '../lib/db';
-import { projectKey, RUN_PREFIX, runKey, totals, type Run } from '../lib/history';
+import { netOf, projectKey, RUN_PREFIX, runKey, totals, type Run } from '../lib/history';
 import { format, formatFull } from '../lib/stopwatch';
+import { tagElements } from '../lib/tag-view';
+import { hasNegative } from '../lib/tags';
 
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const section = find('.history');
@@ -18,11 +20,12 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 	return Object.assign(document.createElement(tag), { className, textContent: text });
 }
 
-function filterChip(label: string, duration: number, key: string | null) {
+function filterChip(label: string, duration: number, net: number, key: string | null) {
 	const chip = element('button', 'chip');
 	chip.type = 'button';
 	chip.setAttribute('aria-pressed', String(filter === key));
 	chip.append(element('span', 'chip-label', label), element('span', 'chip-total', format(duration).main));
+	if (net !== duration) chip.append(element('span', 'chip-net', `net ${format(net).main}`));
 	chip.addEventListener('click', () => {
 		filter = key;
 		render();
@@ -37,23 +40,38 @@ function entry(run: Run) {
 	const summary = element('summary', 'run-summary');
 	const date = dates.format(run.createdAt);
 	const laps = run.laps.length;
+	const net = netOf(run);
+	const durations = element('span', 'run-duration');
+	durations.append(element('span', 'run-total', formatFull(run.duration)));
+	if (net !== run.duration) durations.append(element('span', 'run-net', `net ${formatFull(net)}`));
+	const tags = element('span', 'run-tags tag-list');
+	tags.append(...tagElements(run.tags));
 	summary.append(
 		element('span', 'run-project', run.project ?? 'No project'),
-		element('span', 'run-duration', formatFull(run.duration)),
+		durations,
 		element('span', 'run-date', laps ? `${date} · ${laps} ${laps === 1 ? 'lap' : 'laps'}` : date),
+		tags,
 	);
 
 	const body = element('div', 'run-details');
-	if (laps) {
+	// The time after the last lap gets its own row, marked "End".
+	const stretches = run.laps.map((lap, index) => ({ ...lap, label: `# ${index + 1}` }));
+	if (laps || run.finalTags?.length) {
+		stretches.push({ label: 'End', total: run.duration, name: undefined, tags: run.finalTags });
 		const rows = element('ol', 'run-laps');
-		run.laps.forEach(({ total, name }, index) => {
-			const row = element('li', 'run-lap');
+		stretches.forEach(({ label, total, name, tags }, index) => {
+			const row = element('li', hasNegative(tags) ? 'run-lap lap-excluded' : 'run-lap');
 			row.append(
-				element('span', 'lap-number', `# ${index + 1}`),
+				element('span', 'lap-number', label),
 				element('span', 'lap-name', name ?? ''),
-				element('span', 'lap-split', formatFull(total - (run.laps[index - 1]?.total ?? 0))),
+				element('span', 'lap-split', formatFull(total - (stretches[index - 1]?.total ?? 0))),
 				element('span', 'lap-total', formatFull(total)),
 			);
+			if (tags?.length) {
+				const tagList = element('span', 'tag-list');
+				tagList.append(...tagElements(tags));
+				row.append(tagList);
+			}
 			rows.append(row);
 		});
 		body.append(rows);
@@ -79,9 +97,10 @@ function render() {
 	if (!projects.some((project) => project.key === filter)) filter = null;
 
 	const all = runs.reduce((sum, run) => sum + run.duration, 0);
+	const allNet = runs.reduce((sum, run) => sum + netOf(run), 0);
 	filters.replaceChildren(
-		filterChip('All', all, null),
-		...projects.map((project) => filterChip(project.name, project.duration, project.key)),
+		filterChip('All', all, allNet, null),
+		...projects.map((project) => filterChip(project.name, project.duration, project.net, project.key)),
 	);
 	filters.hidden = runs.length === 0;
 	empty.hidden = runs.length > 0;

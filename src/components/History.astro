@@ -30,6 +30,12 @@
 		display: none;
 	}
 
+	/* Totals make these wider than other chips; keep them on one line. */
+	.history-filters :global(.chip) {
+		max-width: 100%;
+		white-space: nowrap;
+	}
+
 	.history-filters :global([aria-pressed='true']) {
 		border-color: var(--color-secondary);
 		background: var(--color-surface-container-highest);
@@ -73,8 +79,31 @@
 
 	.history-list :global(.run-duration) {
 		grid-row: span 2;
+		display: flex;
+		flex-direction: column;
 		align-self: center;
+		align-items: flex-end;
 		font-size: 18px;
+	}
+
+	.history-list :global(.run-net) {
+		color: var(--color-secondary);
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.history-list :global(.run-tags) {
+		grid-column: 1 / -1;
+		margin-top: calc(var(--space) / 2);
+	}
+
+	.history-list :global(.run-lap .tag-list) {
+		grid-column: 2 / -1;
+	}
+
+	.history-list :global(.lap-excluded .lap-split) {
+		color: var(--color-on-surface-variant);
+		text-decoration: line-through;
 	}
 
 	.history-list :global(.run-date) {

@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import LapNameDialog from './LapNameDialog.astro';
+import EditDialog from './EditDialog.astro';
 import ProjectPicker from './ProjectPicker.astro';
 ---
 
@@ -10,6 +10,15 @@ import ProjectPicker from './ProjectPicker.astro';
 	<div class="dial" role="timer" aria-label="Elapsed time">
 		<span class="dial-main">00:00</span>
 		<span class="dial-fraction">00</span>
+	</div>
+
+	<div class="current-lap">
+		<button type="button" class="chip current-tag-button" disabled>
+			<Icon name="tag" />
+			<span class="current-tag-label">Tag lap 1</span>
+		</button>
+		<div class="current-tags tag-list" role="group" aria-label="Current lap tags"></div>
+		<p class="net" hidden>Net <span class="net-time"></span></p>
 	</div>
 
 	<ol class="lap-list" aria-label="Laps: number, name, lap time, total time" reversed></ol>
@@ -37,7 +46,7 @@ import ProjectPicker from './ProjectPicker.astro';
 		</button>
 	</div>
 
-	<LapNameDialog />
+	<EditDialog />
 </section>
 
 <script>
@@ -51,7 +60,7 @@ import ProjectPicker from './ProjectPicker.astro';
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: calc(var(--space) * 3);
+		gap: calc(var(--space) * 2);
 		min-height: 0;
 	}
 
@@ -61,7 +70,7 @@ import ProjectPicker from './ProjectPicker.astro';
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		width: min(72vw, 32dvh, 320px);
+		width: min(72vw, 30dvh, 320px);
 		aspect-ratio: 1;
 		margin-block: auto;
 		border: 8px solid var(--color-surface-container-highest);
@@ -85,6 +94,38 @@ import ProjectPicker from './ProjectPicker.astro';
 		line-height: 40px;
 	}
 
+	.current-lap {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: var(--space);
+		width: 100%;
+		min-height: 40px;
+	}
+
+	.current-tags {
+		/* One line, so adding tags never pushes the controls around. */
+		flex-wrap: nowrap;
+		min-width: 0;
+		overflow-x: auto;
+
+		:global(.tag) {
+			flex-shrink: 0;
+		}
+	}
+
+	.net {
+		flex-shrink: 0;
+		margin-left: auto;
+		color: var(--color-secondary);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.net[hidden] {
+		display: none;
+	}
+
 	.lap-list {
 		width: 100%;
 		margin: 0;
@@ -101,10 +142,10 @@ import ProjectPicker from './ProjectPicker.astro';
 	/* Once there are laps, the dial moves up to make room for them. */
 	.stopwatch:has(.lap) {
 		/* Smaller dial and gaps, so the controls stay on screen. */
-		gap: calc(var(--space) * 1.5);
+		gap: var(--space);
 
 		.dial {
-			width: min(60vw, 20dvh, 240px);
+			width: min(60vw, 18dvh, 240px);
 			border-width: 4px;
 			margin-block: 0;
 		}
@@ -152,7 +193,7 @@ import ProjectPicker from './ProjectPicker.astro';
 
 	.lap-list :global(.lap-button) {
 		display: grid;
-		grid-template-columns: 2.5em minmax(0, 1fr) auto auto;
+		grid-template-columns: 2.5em minmax(0, 1fr) auto auto 16px;
 		align-items: center;
 		gap: calc(var(--space) * 1.5);
 		width: 100%;
@@ -181,6 +222,22 @@ import ProjectPicker from './ProjectPicker.astro';
 	.lap-list :global(.lap-number),
 	.lap-list :global(.lap-name:empty::before) {
 		color: var(--color-on-surface-variant);
+	}
+
+	.lap-list :global(.lap-button .icon) {
+		width: 16px;
+		height: 16px;
+		color: var(--color-on-surface-variant);
+	}
+
+	.lap-list :global(.lap-button .tag-list) {
+		grid-column: 2 / -1;
+		justify-content: flex-start;
+	}
+
+	.lap-list :global(.lap-excluded .lap-split) {
+		color: var(--color-on-surface-variant);
+		text-decoration: line-through;
 	}
 
 	.lap-list :global(.lap-name:empty::before) {

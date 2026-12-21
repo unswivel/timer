@@ -1,11 +1,15 @@
 import { get, set, write } from '../lib/db';
 import { runKey, toRun } from '../lib/history';
 import { remember } from '../lib/recent';
-import { elapsed, format, formatFull, initial, lap, nameLap, toggle, type Stopwatch } from '../lib/stopwatch';
+import { elapsed, format, formatFull, initial, lap, nameLap, recordedLaps, toggle, type Stopwatch } from '../lib/stopwatch';
+import { tagElements } from '../lib/tag-view';
+import { hasNegative, netDuration } from '../lib/tags';
+import { openEditor } from './edit-dialog';
 
 const KEY = 'stopwatch';
 const PROJECTS_KEY = 'recent-projects';
 const LAP_NAMES_KEY = 'recent-lap-names';
+const TAGS_KEY = 'recent-tags';
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
 const root = find<HTMLElement>('.stopwatch');
@@ -19,16 +23,20 @@ const lapButton = find<HTMLButtonElement>('.control-lap');
 const projectInput = find<HTMLInputElement>('#project-name');
 const recentProjects = find<HTMLElement>('.project-recent');
 const chipTemplate = find<HTMLTemplateElement>('.project-chip-template');
-const dialog = find<HTMLDialogElement>('.lap-dialog');
-const dialogTitle = find('.lap-dialog-title');
-const dialogRecent = find('.lap-dialog-recent');
-const lapInput = find<HTMLInputElement>('#lap-name');
+const runTagButton = find<HTMLButtonElement>('.run-tag-button');
+const runTags = find('.run-tags');
+const currentTagButton = find<HTMLButtonElement>('.current-tag-button');
+const currentTagLabel = find('.current-tag-label');
+const currentTags = find('.current-tags');
+const net = find<HTMLElement>('.net');
+const netTime = find('.net-time');
+// The lap list's rows copy this icon.
+const tagIcon = currentTagButton.querySelector('svg')!;
 
 let watch: Stopwatch = initial;
 let projects: string[] = [];
 let lapNames: string[] = [];
-/** The lap being named, identified by index and total so a change is noticed. */
-let naming: { index: number; total: number } | null = null;
+let recentTags: string[] = [];
 let frame = 0;
 
 const UNDO_MS = 8000;
@@ -41,7 +49,11 @@ let discarded: { watch: Stopwatch; runId: string } | null = null;
 let undoTimeout = 0;
 
 function renderTime() {
-	const time = format(elapsed(watch));
+	const total = elapsed(watch);
+	const netTotal = netDuration(total, recordedLaps(watch), watch.currentTags, watch.tags);
+	net.hidden = netTotal === total;
+	netTime.textContent = formatFull(netTotal);
+	const time = format(total);
 	main.textContent = time.main;
 	fraction.textContent = time.fraction;
 	if (watch.startedAt !== null) frame = requestAnimationFrame(renderTime);
@@ -54,7 +66,8 @@ function renderLaps() {
 	const focused = document.activeElement?.closest<HTMLElement>('.lap-button')?.dataset.index;
 	const rows = watch.laps.map((total, index) => {
 		const row = document.createElement('li');
-		row.className = 'lap';
+		const tags = watch.lapTags?.[index];
+		row.className = hasNegative(tags) ? 'lap lap-excluded' : 'lap';
 		const button = document.createElement('button');
 		button.type = 'button';
 		button.className = 'lap-button';
@@ -64,7 +77,13 @@ function renderLaps() {
 			span('lap-name', watch.lapNames?.[index] ?? ''),
 			span('lap-split', formatFull(total - (watch.laps[index - 1] ?? 0))),
 			span('lap-total', formatFull(total)),
+			tagIcon.cloneNode(true),
 		);
+		if (tags?.length) {
+			const tagList = span('tag-list', '');
+			tagList.append(...tagElements(tags));
+			button.append(tagList);
+		}
 		row.append(button);
 		return row;
 	});
@@ -98,6 +117,9 @@ function render() {
 	root.dataset.status = running ? 'running' : idle ? 'idle' : 'paused';
 	toggleLabel.textContent = running ? 'Pause' : idle ? 'Start' : 'Resume';
 	toggleButton.dataset.tooltip = running ? 'Pause timing' : idle ? 'Start timing' : 'Resume timing';
+	currentTagLabel.textContent = `Tag lap ${watch.laps.length + 1}`;
+	currentTags.replaceChildren(...tagElements(watch.currentTags));
+	runTags.replaceChildren(...tagElements(watch.tags));
 	resetButton.disabled = idle;
 	lapButton.disabled = !running;
 
@@ -122,42 +144,59 @@ function rememberProject(name: string) {
 	save(PROJECTS_KEY, projects);
 }
 
-function saveLapName(value: string) {
-	const name = value.trim();
-	// The lap may be gone, for example after a reset in another tab.
-	if (naming && watch.laps[naming.index] === naming.total) {
-		if (name) {
-			lapNames = remember(lapNames, name);
-			save(LAP_NAMES_KEY, lapNames);
-		}
-		update(nameLap(watch, naming.index, name));
-	}
-	dialog.close();
+function rememberTags(tags: string[]) {
+	for (const tag of [...tags].reverse()) recentTags = remember(recentTags, tag, 30);
+	save(TAGS_KEY, recentTags);
 }
+
+runTagButton.addEventListener('click', () => {
+	openEditor({
+		title: 'Run tags',
+		tags: watch.tags ?? [],
+		recentTags,
+		onSave(tags) {
+			rememberTags(tags);
+			update({ ...watch, tags });
+		},
+	});
+});
+
+currentTagButton.addEventListener('click', () => {
+	const count = watch.laps.length;
+	openEditor({
+		title: `Tags for lap ${count + 1}`,
+		tags: watch.currentTags ?? [],
+		recentTags,
+		onSave(tags) {
+			rememberTags(tags);
+			// Another tab may have recorded this lap while the dialog was open.
+			if (watch.laps.length === count) update({ ...watch, currentTags: tags });
+		},
+	});
+});
 
 list.addEventListener('click', (event) => {
 	const button = (event.target as Element).closest<HTMLElement>('.lap-button');
 	if (!button) return;
 	const index = Number(button.dataset.index);
-	naming = { index, total: watch.laps[index] };
-	dialogTitle.textContent = `Name lap ${index + 1}`;
-	lapInput.value = watch.lapNames?.[index] ?? '';
-	dialogRecent.replaceChildren(
-		...lapNames.map((name) => {
-			const chip = Object.assign(document.createElement('button'), { type: 'button', className: 'chip' });
-			chip.append(span('chip-label', name));
-			chip.addEventListener('click', () => saveLapName(name));
-			return chip;
-		}),
-	);
-	dialog.showModal();
+	const total = watch.laps[index];
+	openEditor({
+		title: `Lap ${index + 1}`,
+		tags: watch.lapTags?.[index] ?? [],
+		recentTags,
+		name: { value: watch.lapNames?.[index] ?? '', recent: lapNames },
+		onSave(tags, name) {
+			// The lap may be gone, for example after a reset in another tab.
+			if (watch.laps[index] !== total) return;
+			rememberTags(tags);
+			if (name) {
+				lapNames = remember(lapNames, name);
+				save(LAP_NAMES_KEY, lapNames);
+			}
+			update(nameLap({ ...watch, lapTags: { ...watch.lapTags, [index]: tags } }, index, name));
+		},
+	});
 });
-
-dialog.querySelector('form')!.addEventListener('submit', (event) => {
-	event.preventDefault();
-	saveLapName(lapInput.value);
-});
-find('.lap-dialog-cancel').addEventListener('click', () => dialog.close());
 
 projectInput.addEventListener('change', () => {
 	const project = projectInput.value.trim() || undefined;
@@ -211,7 +250,7 @@ function startProject(name: string) {
 		finishRun(toggle({ ...initial, project: name }));
 	} else {
 		dismissUndo();
-		update(toggle(onClock ? watch : { ...initial, project: name }));
+		update(toggle(onClock ? watch : { ...watch, project: name }));
 	}
 	toggleButton.focus({ preventScroll: true });
 }
@@ -243,11 +282,14 @@ async function restore() {
 		watch = stored;
 		projects = (await get<string[]>(PROJECTS_KEY)) ?? [];
 		lapNames = (await get<string[]>(LAP_NAMES_KEY)) ?? [];
+		recentTags = (await get<string[]>(TAGS_KEY)) ?? [];
 	} catch (error) {
 		console.warn('Could not load stopwatch', error);
 	}
 	render();
 	toggleButton.disabled = false;
+	runTagButton.disabled = false;
+	currentTagButton.disabled = false;
 }
 
 restore();
