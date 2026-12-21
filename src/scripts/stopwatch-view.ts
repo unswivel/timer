@@ -1,6 +1,7 @@
-import { get, set } from '../lib/db';
+import { get, set, write } from '../lib/db';
+import { runKey, toRun } from '../lib/history';
 import { remember } from '../lib/recent';
-import { elapsed, format, initial, lap, nameLap, toggle, type Stopwatch } from '../lib/stopwatch';
+import { elapsed, format, formatFull, initial, lap, nameLap, toggle, type Stopwatch } from '../lib/stopwatch';
 
 const KEY = 'stopwatch';
 const PROJECTS_KEY = 'recent-projects';
@@ -32,10 +33,11 @@ let frame = 0;
 
 const UNDO_MS = 8000;
 const undoBar = find<HTMLElement>('.undo-bar');
+const undoMessage = find('.undo-message');
 const undoButton = find<HTMLButtonElement>('.undo-button');
 const toggleLabel = find('.control-toggle .control-label');
-/** The state that the last reset discarded, while it can still be restored. */
-let discarded: Stopwatch | null = null;
+/** The run the last reset moved to history, while it can still be restored. */
+let discarded: { watch: Stopwatch; runId: string } | null = null;
 let undoTimeout = 0;
 
 function renderTime() {
@@ -44,11 +46,6 @@ function renderTime() {
 	fraction.textContent = time.fraction;
 	if (watch.startedAt !== null) frame = requestAnimationFrame(renderTime);
 }
-
-const formatFull = (ms: number) => {
-	const time = format(ms);
-	return `${time.main}.${time.fraction}`;
-};
 
 const span = (className: string, textContent: string) =>
 	Object.assign(document.createElement('span'), { className, textContent });
@@ -82,16 +79,12 @@ function renderProjects(idle: boolean) {
 	const chips = projects.map((name) => {
 		const chip = chipTemplate.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
 		chip.querySelector('.chip-label')!.textContent = name;
-		chip.setAttribute('aria-label', `Start ${name}`);
-		// Only from a cleared stopwatch, so a tap cannot discard recorded time.
-		chip.disabled = !idle;
-		if (!idle && name === watch.project) chip.setAttribute('aria-current', 'true');
-		chip.addEventListener('click', () => {
-			dismissUndo();
-			rememberProject(name);
-			update(toggle({ ...initial, project: name }));
-			toggleButton.focus({ preventScroll: true });
-		});
+		const current = !idle && name === watch.project;
+		if (current) chip.setAttribute('aria-current', 'true');
+		chip.setAttribute('aria-label', `${current && watch.startedAt === null ? 'Resume' : 'Start'} ${name}`);
+		// Already timing this project.
+		chip.disabled = current && watch.startedAt !== null;
+		chip.addEventListener('click', () => startProject(name));
 		return chip;
 	});
 	recentProjects.replaceChildren(...chips);
@@ -187,14 +180,40 @@ function expireUndo() {
 	else dismissUndo();
 }
 
-function reset() {
-	const fromKeyboard = resetButton.matches(':focus-visible');
+/** Moves the current run to history and replaces it with `next`, offering Undo. */
+function finishRun(next: Stopwatch) {
 	dismissUndo();
-	discarded = watch;
+	const run = toRun(watch);
+	discarded = { watch, runId: run.id };
+	undoMessage.textContent = 'Saved to history';
 	undoBar.hidden = false;
 	undoTimeout = window.setTimeout(expireUndo, UNDO_MS);
-	update(initial);
+	watch = next;
+	render();
+	// One transaction, so the run cannot be cleared without being saved.
+	write([
+		[KEY, next],
+		[runKey(run.id), run],
+	]).catch((error) => console.warn('Could not save the run', error));
+}
+
+function reset() {
+	const fromKeyboard = resetButton.matches(':focus-visible');
+	finishRun(initial);
 	if (fromKeyboard) undoButton.focus();
+}
+
+/** One tap on a recent project: resume it, or save the current run and start it. */
+function startProject(name: string) {
+	const onClock = watch.startedAt !== null || watch.accumulated > 0;
+	rememberProject(name);
+	if (onClock && watch.project !== name) {
+		finishRun(toggle({ ...initial, project: name }));
+	} else {
+		dismissUndo();
+		update(toggle(onClock ? watch : { ...initial, project: name }));
+	}
+	toggleButton.focus({ preventScroll: true });
 }
 
 toggleButton.addEventListener('click', () => {
@@ -208,7 +227,9 @@ resetButton.addEventListener('click', reset);
 undoButton.addEventListener('click', () => {
 	if (!discarded) return;
 	// Restoring a running stopwatch keeps it running, as if never reset.
-	update(discarded);
+	watch = discarded.watch;
+	render();
+	write([[KEY, watch]], [runKey(discarded.runId)]).catch((error) => console.warn('Could not undo', error));
 	dismissUndo();
 	toggleButton.focus({ preventScroll: true });
 });
@@ -216,14 +237,15 @@ undoButton.addEventListener('click', () => {
 // Restore before enabling input, so a tap cannot overwrite saved state.
 async function restore() {
 	try {
-		watch = (await get<Stopwatch>(KEY)) ?? initial;
+		const stored = (await get<Stopwatch>(KEY)) ?? initial;
+		// Another tab changed the stopwatch, which Undo must not overwrite.
+		if (JSON.stringify(stored) !== JSON.stringify(watch)) dismissUndo();
+		watch = stored;
 		projects = (await get<string[]>(PROJECTS_KEY)) ?? [];
 		lapNames = (await get<string[]>(LAP_NAMES_KEY)) ?? [];
 	} catch (error) {
 		console.warn('Could not load stopwatch', error);
 	}
-	// Another tab may have started a new run, which Undo must not overwrite.
-	if (watch.startedAt !== null || watch.accumulated > 0) dismissUndo();
 	render();
 	toggleButton.disabled = false;
 }

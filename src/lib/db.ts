@@ -34,3 +34,28 @@ export async function set<T>(key: string, value: T): Promise<void> {
 		transaction.onabort = () => reject(transaction.error);
 	});
 }
+
+/** All values whose key starts with `prefix`. */
+export async function list<T>(prefix: string): Promise<T[]> {
+	const db = await open();
+	return new Promise((resolve, reject) => {
+		const range = IDBKeyRange.bound(prefix, prefix + '￿');
+		const request = db.transaction(STORE).objectStore(STORE).getAll(range);
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Stores and deletes in a single transaction: all of it happens, or none. */
+export async function write(entries: [string, unknown][], deletions: string[] = []): Promise<void> {
+	const db = await open();
+	return new Promise((resolve, reject) => {
+		const transaction = db.transaction(STORE, 'readwrite');
+		const store = transaction.objectStore(STORE);
+		for (const [key, value] of entries) store.put(value, key);
+		for (const key of deletions) store.delete(key);
+		transaction.commit();
+		transaction.oncomplete = () => resolve();
+		transaction.onabort = () => reject(transaction.error);
+	});
+}

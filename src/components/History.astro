@@ -1,0 +1,115 @@
+---
+---
+
+<section class="history" aria-busy="true">
+	<div class="history-filters" role="group" aria-label="Filter by project, with total time" hidden></div>
+	<p class="history-empty" hidden>No saved runs yet. Reset the stopwatch to save one.</p>
+	<ul class="history-list"></ul>
+</section>
+
+<script>
+	import '../scripts/history-view';
+</script>
+
+<style>
+	.history {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: calc(var(--space) * 2);
+	}
+
+	.history-filters {
+		display: flex;
+		flex-wrap: wrap;
+		flex-shrink: 0;
+		gap: var(--space);
+	}
+
+	.history-filters[hidden] {
+		display: none;
+	}
+
+	.history-filters :global([aria-pressed='true']) {
+		border-color: var(--color-secondary);
+		background: var(--color-surface-container-highest);
+	}
+
+	.history-empty {
+		margin: auto;
+		color: var(--color-on-surface-variant);
+		text-align: center;
+	}
+
+	.history-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Entries are created by script, so they need global selectors. */
+	.history-list :global(.run) {
+		margin-bottom: var(--space);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container);
+	}
+
+	.history-list :global(.run-summary) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: calc(var(--space) * 2);
+		padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
+		cursor: pointer;
+	}
+
+	.history-list :global(.run-project) {
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.history-list :global(.run-duration) {
+		grid-row: span 2;
+		align-self: center;
+		font-size: 18px;
+	}
+
+	.history-list :global(.run-date) {
+		color: var(--color-on-surface-variant);
+		font-size: 14px;
+	}
+
+	.history-list :global(.run-details) {
+		padding: 0 calc(var(--space) * 2) calc(var(--space) * 1.5);
+	}
+
+	.history-list :global(.run-laps) {
+		margin: 0 0 var(--space);
+		padding: 0;
+		list-style: none;
+		font-size: 14px;
+	}
+
+	.history-list :global(.run-lap) {
+		display: grid;
+		grid-template-columns: 2.5em minmax(0, 1fr) auto auto;
+		gap: calc(var(--space) * 1.5);
+		padding: var(--space) 0;
+		border-top: 1px solid var(--color-outline-variant);
+		overflow-wrap: anywhere;
+	}
+
+	.history-list :global(.run-delete) {
+		min-height: 48px;
+		padding: 0 calc(var(--space) * 2);
+		border: 2px solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--color-on-background);
+		font: 600 14px/20px var(--font-inter);
+		cursor: pointer;
+	}
+</style>

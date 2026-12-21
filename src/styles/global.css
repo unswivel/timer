@@ -155,3 +155,9 @@ p {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+.chip-total {
+	color: var(--color-on-surface-variant);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}

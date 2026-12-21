@@ -4,6 +4,7 @@ import Icon from './Icon.astro';
 const items = [
 	{ href: '/timer/', label: 'Timer', icon: 'timer' },
 	{ href: '/', label: 'Stopwatch', icon: 'stopwatch' },
+	{ href: '/history/', label: 'History', icon: 'history' },
 ] as const;
 
 const current = Astro.url.pathname.replace(/\/?$/, '/');

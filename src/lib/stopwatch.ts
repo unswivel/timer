@@ -9,6 +9,10 @@ export interface Stopwatch {
 	accumulated: number;
 	/** Total elapsed time at each lap, oldest first. */
 	laps: number[];
+	/** Identifies the run in history. Set on first start. */
+	id?: string;
+	/** Epoch ms when the run was first started. */
+	createdAt?: number;
 	/** Optional project this run belongs to. */
 	project?: string;
 	/** Optional lap names, keyed by index into `laps`. */
@@ -22,7 +26,7 @@ export const elapsed = (watch: Stopwatch, now = Date.now()) =>
 
 export const toggle = (watch: Stopwatch, now = Date.now()): Stopwatch =>
 	watch.startedAt === null
-		? { ...watch, startedAt: now }
+		? { ...watch, startedAt: now, id: watch.id ?? crypto.randomUUID(), createdAt: watch.createdAt ?? now }
 		: { ...watch, startedAt: null, accumulated: elapsed(watch, now) };
 
 export const lap = (watch: Stopwatch, now = Date.now()): Stopwatch => ({
@@ -51,4 +55,10 @@ export function format(ms: number) {
 		main: hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`,
 		fraction: pad(hundredths),
 	};
+}
+
+/** `format` as a single string, including hundredths. */
+export function formatFull(ms: number) {
+	const time = format(ms);
+	return `${time.main}.${time.fraction}`;
 }
