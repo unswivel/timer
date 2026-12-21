@@ -1,6 +1,7 @@
 // Generated from src/integrations/sw.template.js at build time.
 const PREFIX = 'timer-';
-const CACHE = PREFIX + '__VERSION__';
+const VERSION = '__VERSION__';
+const CACHE = PREFIX + VERSION;
 const PRECACHE = __PRECACHE__;
 
 // How long a page load waits for the network before using the cached copy.
@@ -15,6 +16,11 @@ self.addEventListener('install', (event) => {
 			.open(CACHE)
 			.then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })))),
 	);
+});
+
+// Pages compare this with their own version to offer a refresh.
+self.addEventListener('message', (event) => {
+	if (event.data?.type === 'version') event.source.postMessage({ type: 'version', version: VERSION });
 });
 
 self.addEventListener('activate', (event) => {

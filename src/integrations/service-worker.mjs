@@ -27,14 +27,23 @@ export default function serviceWorker() {
 				// The worker's own code counts too, so changing it starts a fresh cache.
 				const hash = createHash('sha256').update(template);
 				const urls = [];
+				const pages = [];
 				for (const file of files) {
 					const url = '/' + relative(root, file).split(sep).join('/');
-					hash.update(url).update(await readFile(file));
+					const content = await readFile(file);
+					hash.update(url).update(content);
+					if (file.endsWith('.html')) pages.push({ file, html: content.toString() });
 					urls.push(url.replace(/index\.html$/, ''));
 				}
 
+				const version = hash.digest('hex').slice(0, 12);
+				// Stamp each page, so it can tell when the worker is newer than it is.
+				for (const { file, html } of pages) {
+					await writeFile(file, html.replace('__APP_VERSION__', version));
+				}
+
 				const source = template
-					.replace('__VERSION__', hash.digest('hex').slice(0, 12))
+					.replace('__VERSION__', version)
 					.replace('__PRECACHE__', JSON.stringify(urls));
 				await writeFile(join(root, 'sw.js'), source);
 				logger.info(`sw.js precaches ${urls.length} files`);
