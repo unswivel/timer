@@ -8,7 +8,8 @@ import ProjectPicker from './ProjectPicker.astro';
 	<ProjectPicker />
 
 	<div class="dial" role="timer" aria-label="Elapsed time">
-		<span class="dial-main">00:00</span>
+		<span class="dial-hours"></span>
+		<span class="dial-main">00m 00s</span>
 		<span class="dial-fraction">00</span>
 	</div>
 
@@ -83,9 +84,20 @@ import ProjectPicker from './ProjectPicker.astro';
 	}
 
 	.dial-main {
-		font-size: clamp(28px, 7.5dvh, 64px);
+		white-space: nowrap;
+		font-size: clamp(24px, min(5.5dvh, 10vw), 48px);
 		font-weight: 400;
 		line-height: 1.1;
+	}
+
+	/* On their own line, so long runs still fit inside the ring. */
+	.dial-hours {
+		font-size: 18px;
+		line-height: 1.2;
+	}
+
+	.dial-hours:empty {
+		display: none;
 	}
 
 	.dial-fraction {
@@ -151,7 +163,7 @@ import ProjectPicker from './ProjectPicker.astro';
 		}
 
 		.dial-main {
-			font-size: clamp(24px, 5dvh, 48px);
+			font-size: clamp(20px, 3.6dvh, 40px);
 		}
 
 		.dial-fraction {
@@ -193,12 +205,12 @@ import ProjectPicker from './ProjectPicker.astro';
 
 	.lap-list :global(.lap-button) {
 		display: grid;
-		grid-template-columns: 2.5em minmax(0, 1fr) auto auto 16px;
+		grid-template-columns: 2.5em minmax(0, 1fr) auto 16px;
 		align-items: center;
 		gap: calc(var(--space) * 1.5);
 		width: 100%;
 		min-height: 48px;
-		padding: var(--space);
+		padding: calc(var(--space) / 2) var(--space);
 		border: 0;
 		background: transparent;
 		color: inherit;
@@ -228,6 +240,43 @@ import ProjectPicker from './ProjectPicker.astro';
 		width: 16px;
 		height: 16px;
 		color: var(--color-on-surface-variant);
+	}
+
+	/* Lap time over running total: side by side they crowd out the name. */
+	.lap-list :global(.lap-split),
+	.lap-list :global(.lap-total) {
+		grid-column: 3;
+		white-space: nowrap;
+	}
+
+	.lap-list :global(.lap-split) {
+		grid-row: 1;
+		line-height: 20px;
+	}
+
+	.lap-list :global(.lap-total) {
+		grid-row: 2;
+		color: var(--color-on-surface-variant);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name),
+	.lap-list :global(.lap-button .icon) {
+		grid-row: 1 / span 2;
+	}
+
+	.lap-list :global(.lap-number) {
+		grid-column: 1;
+	}
+
+	.lap-list :global(.lap-name) {
+		grid-column: 2;
+	}
+
+	.lap-list :global(.lap-button .icon) {
+		grid-column: 4;
 	}
 
 	.lap-list :global(.lap-button .tag-list) {

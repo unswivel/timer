@@ -3,6 +3,7 @@ import { netOf, projectKey, RUN_PREFIX, runKey, totals, type Run } from '../lib/
 import { format, formatFull } from '../lib/stopwatch';
 import { tagElements } from '../lib/tag-view';
 import { hasNegative } from '../lib/tags';
+import { openRunEditor } from './run-editor';
 
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const section = find('.history');
@@ -15,6 +16,8 @@ const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyl
 let runs: Run[] = [];
 /** Project key being shown, or null for everything. */
 let filter: string | null = null;
+/** Runs expanded on screen, so re-rendering does not collapse them. */
+const expanded = new Set<string>();
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') {
 	return Object.assign(document.createElement(tag), { className, textContent: text });
@@ -36,8 +39,11 @@ function filterChip(label: string, duration: number, net: number, key: string | 
 
 function entry(run: Run) {
 	const item = element('li', 'run');
+	item.dataset.run = run.id;
 	const details = element('details', 'run-entry');
 	const summary = element('summary', 'run-summary');
+	details.open = expanded.has(run.id);
+	details.addEventListener('toggle', () => (details.open ? expanded.add(run.id) : expanded.delete(run.id)));
 	const date = dates.format(run.createdAt);
 	const laps = run.laps.length;
 	const net = netOf(run);
@@ -84,7 +90,18 @@ function entry(run: Run) {
 		await write([], [runKey(run.id)]);
 		await load();
 	});
-	body.append(remove);
+	const edit = element('button', 'run-edit', 'Edit run');
+	edit.type = 'button';
+	edit.addEventListener('click', () => {
+		openRunEditor(run, async () => {
+			await load();
+			listElement.querySelector<HTMLElement>(`[data-run="${run.id}"] summary`)?.focus();
+		});
+	});
+
+	const actions = element('div', 'run-actions');
+	actions.append(edit, remove);
+	body.append(actions);
 
 	details.append(summary, body);
 	item.append(details);

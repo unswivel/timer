@@ -1,10 +1,14 @@
 ---
+import EditDialog from './EditDialog.astro';
+import RunEditor from './RunEditor.astro';
 ---
 
 <section class="history" aria-busy="true">
 	<div class="history-filters" role="group" aria-label="Filter by project, with total time" hidden></div>
 	<p class="history-empty" hidden>No saved runs yet. Reset the stopwatch to save one.</p>
 	<ul class="history-list"></ul>
+	<RunEditor />
+	<EditDialog />
 </section>
 
 <script>
@@ -97,6 +101,31 @@
 		margin-top: calc(var(--space) / 2);
 	}
 
+	.history-list :global(.run-lap .lap-split),
+	.history-list :global(.run-lap .lap-total) {
+		grid-column: 3;
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.history-list :global(.run-lap .lap-split) {
+		grid-row: 1;
+	}
+
+	.history-list :global(.run-lap .lap-total) {
+		grid-row: 2;
+		color: var(--color-on-surface-variant);
+		font-size: 12px;
+	}
+
+	.history-list :global(.run-lap .lap-number) {
+		grid-area: 1 / 1;
+	}
+
+	.history-list :global(.run-lap .lap-name) {
+		grid-area: 1 / 2;
+	}
+
 	.history-list :global(.run-lap .tag-list) {
 		grid-column: 2 / -1;
 	}
@@ -124,14 +153,21 @@
 
 	.history-list :global(.run-lap) {
 		display: grid;
-		grid-template-columns: 2.5em minmax(0, 1fr) auto auto;
-		gap: calc(var(--space) * 1.5);
+		grid-template-columns: 2.5em minmax(0, 1fr) auto;
+		column-gap: calc(var(--space) * 1.5);
 		padding: var(--space) 0;
 		border-top: 1px solid var(--color-outline-variant);
 		overflow-wrap: anywhere;
 	}
 
-	.history-list :global(.run-delete) {
+	.history-list :global(.run-actions) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space);
+	}
+
+	.history-list :global(.run-delete),
+	.history-list :global(.run-edit) {
 		min-height: 48px;
 		padding: 0 calc(var(--space) * 2);
 		border: 2px solid var(--color-outline-variant);

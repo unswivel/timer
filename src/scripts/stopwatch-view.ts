@@ -13,6 +13,7 @@ const TAGS_KEY = 'recent-tags';
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
 const root = find<HTMLElement>('.stopwatch');
+const hours = find('.dial-hours');
 const main = find('.dial-main');
 const fraction = find('.dial-fraction');
 const list = find('.lap-list');
@@ -54,7 +55,10 @@ function renderTime() {
 	net.hidden = netTotal === total;
 	netTime.textContent = formatFull(netTotal);
 	const time = format(total);
-	main.textContent = time.main;
+	// "1h 02m 03s" splits into the hours and the rest; without hours it stays whole.
+	const [, hourPart = '', rest = time.main] = time.main.match(/^(\d+h) (.*)$/) ?? [];
+	hours.textContent = hourPart;
+	main.textContent = rest;
 	fraction.textContent = time.fraction;
 	if (watch.startedAt !== null) frame = requestAnimationFrame(renderTime);
 }

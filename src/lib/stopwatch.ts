@@ -53,7 +53,7 @@ export function nameLap(watch: Stopwatch, index: number, name: string): Stopwatc
 	return { ...watch, lapNames };
 }
 
-/** Splits a duration into the large "h:mm:ss" part and the hundredths. */
+/** Splits a duration into the large "1h 02m 03s" part and the hundredths. */
 export function format(ms: number) {
 	const total = Math.floor(ms / 10);
 	const hundredths = total % 100;
@@ -63,7 +63,7 @@ export function format(ms: number) {
 	const pad = (value: number) => String(value).padStart(2, '0');
 
 	return {
-		main: hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`,
+		main: `${hours ? `${hours}h ` : ''}${pad(minutes)}m ${pad(seconds)}s`,
 		fraction: pad(hundredths),
 	};
 }
@@ -71,5 +71,6 @@ export function format(ms: number) {
 /** `format` as a single string, including hundredths. */
 export function formatFull(ms: number) {
 	const time = format(ms);
-	return `${time.main}.${time.fraction}`;
+	// The hundredths go before the trailing "s": 02m 03.45s
+	return `${time.main.slice(0, -1)}.${time.fraction}s`;
 }
