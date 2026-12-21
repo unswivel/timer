@@ -23,7 +23,9 @@ export default function serviceWorker() {
 					.map((entry) => join(entry.parentPath, entry.name))
 					.sort();
 
-				const hash = createHash('sha256');
+				const template = await readFile(new URL('./sw.template.js', import.meta.url), 'utf8');
+				// The worker's own code counts too, so changing it starts a fresh cache.
+				const hash = createHash('sha256').update(template);
 				const urls = [];
 				for (const file of files) {
 					const url = '/' + relative(root, file).split(sep).join('/');
@@ -31,7 +33,6 @@ export default function serviceWorker() {
 					urls.push(url.replace(/index\.html$/, ''));
 				}
 
-				const template = await readFile(new URL('./sw.template.js', import.meta.url), 'utf8');
 				const source = template
 					.replace('__VERSION__', hash.digest('hex').slice(0, 12))
 					.replace('__PRECACHE__', JSON.stringify(urls));
