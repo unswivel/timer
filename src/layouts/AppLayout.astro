@@ -1,0 +1,60 @@
+---
+import { Font } from 'astro:assets';
+import AppBar from '../components/AppBar.astro';
+import BottomNav from '../components/BottomNav.astro';
+import ThemeInit from '../components/ThemeInit.astro';
+import UpdateNotice from '../components/UpdateNotice.astro';
+import '../styles/global.css';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content="An offline-first timer and stopwatch." />
+		<meta name="theme-color" content="#131315" />
+		<ThemeInit />
+		<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+		<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<Font cssVariable="--font-inter" preload />
+		<title>{title} · Unswivel Timer</title>
+	</head>
+	<body>
+		<div class="app">
+			<AppBar title={title} />
+			<UpdateNotice />
+			<main class="app-content">
+				<slot />
+			</main>
+			<BottomNav />
+		</div>
+	</body>
+</html>
+
+<style>
+	.app {
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+		max-width: 480px;
+		margin-inline: auto;
+	}
+
+	.app-content {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		overflow-y: auto;
+		padding: var(--space-margin);
+	}
+</style>

@@ -1,0 +1,219 @@
+@import './themes.css';
+
+/* Shape and spacing tokens from DESIGN.md. */
+:root {
+	--radius: 0.25rem;
+	--radius-card: 0.5rem;
+	--space: 8px;
+	--space-margin: 16px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+}
+
+body {
+	background: var(--color-background);
+	color: var(--color-on-background);
+	font: 400 16px/24px var(--font-inter);
+	-webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+		font-family: var(--font-inter);
+	white-space: nowrap;
+}
+
+/*
+ * Tooltips: add data-tooltip="…" to a control. Shown above it, or below and
+ * right-aligned with data-tooltip-position="below-end". Touch screens have no
+ * hover, so they are limited to devices that do, plus keyboard focus.
+ */
+[data-tooltip] {
+	position: relative;
+
+	&::after {
+		content: attr(data-tooltip);
+		/* Empty alternative text keeps the hint out of the button's accessible name. */
+		content: attr(data-tooltip) / '';
+		position: absolute;
+		z-index: 1;
+		bottom: calc(100% + var(--space));
+		left: 50%;
+		translate: -50%;
+		padding: calc(var(--space) / 2) var(--space);
+		border-radius: var(--radius);
+		background: var(--color-on-background);
+		color: var(--color-background);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		font-family: var(--font-inter);
+		white-space: nowrap;
+		pointer-events: none;
+		visibility: hidden;
+		opacity: 0;
+		transition:
+			opacity 0.15s,
+			visibility 0.15s;
+	}
+
+	&[data-tooltip-position='below-end']::after {
+		top: calc(100% + var(--space));
+		right: 0;
+		bottom: auto;
+		left: auto;
+		translate: none;
+	}
+
+	&:focus-visible::after {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
+@media (hover: hover) {
+	[data-tooltip]:hover::after {
+		visibility: visible;
+		opacity: 1;
+		transition-delay: 0.4s;
+	}
+}
+
+/* Shared by markup that scripts create, so these cannot be component-scoped. */
+.text-field {
+	width: 100%;
+	min-height: 48px;
+	padding: var(--space) calc(var(--space) * 1.5);
+	border: 1px solid var(--color-outline-variant);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-on-background);
+	font: 400 16px/24px var(--font-inter);
+}
+
+.chip {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: calc(var(--space) / 2);
+	max-width: 200px;
+	min-height: 40px;
+	padding: 0 calc(var(--space) * 2);
+	border: 1px solid var(--color-outline-variant);
+	border-radius: 9999px;
+	background: var(--color-surface-container);
+	color: var(--color-on-background);
+	font: 600 14px/20px var(--font-inter);
+	cursor: pointer;
+
+	.icon {
+		flex-shrink: 0;
+		width: 16px;
+		height: 16px;
+		color: var(--color-secondary);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.38;
+	}
+
+	/* The project on the clock stays fully visible. */
+	&[aria-current='true'] {
+		border-color: var(--color-secondary);
+		opacity: 1;
+	}
+}
+
+.chip-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chip-total,
+.chip-net {
+	color: var(--color-on-surface-variant);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed='true'] {
+	border-color: var(--color-secondary);
+	background: var(--color-surface-container-highest);
+}
+
+/* A tag shown on a lap or run. Negative ones are dashed. */
+.tag {
+	display: inline-block;
+	padding: 0 var(--space);
+	border: 1px solid var(--color-outline-variant);
+	border-radius: 9999px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 18px;
+	overflow-wrap: anywhere;
+
+	&.tag-negative {
+		border-style: dashed;
+		border-color: var(--color-secondary);
+		color: var(--color-secondary);
+	}
+}
+
+.tag-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--space) / 2);
+}
+
+.tag-list:empty {
+	display: none;
+}
+
+.dialog-button {
+	flex-shrink: 0;
+	min-width: 80px;
+	min-height: 48px;
+	border: 2px solid var(--color-outline-variant);
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--color-on-background);
+	font: 600 14px/20px var(--font-inter);
+	cursor: pointer;
+}
+
+.dialog-button-primary {
+	border-color: var(--color-primary-container);
+	background: var(--color-primary-container);
+	color: var(--color-on-primary-action);
+}
+
+.dialog-button[hidden] {
+	display: none;
+}

@@ -1,0 +1,63 @@
+---
+import Icon from './Icon.astro';
+
+const items = [
+	{ href: '/timer/', label: 'Timer', icon: 'timer' },
+	{ href: '/', label: 'Stopwatch', icon: 'stopwatch' },
+	{ href: '/history/', label: 'History', icon: 'history' },
+] as const;
+
+const current = Astro.url.pathname.replace(/\/?$/, '/');
+---
+
+<nav class="bottom-nav" aria-label="Main">
+	{
+		items.map((item) => (
+			<a class="bottom-nav-link" href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+				<span class="bottom-nav-indicator">
+					<Icon name={item.icon} />
+				</span>
+				{item.label}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	.bottom-nav {
+		display: flex;
+		background: var(--color-surface-container);
+		border-top: 1px solid var(--color-outline-variant);
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.bottom-nav-link {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: calc(var(--space) / 2);
+		padding: var(--space) 0;
+		color: var(--color-on-surface-variant);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		text-decoration: none;
+	}
+
+	.bottom-nav-indicator {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 32px;
+		border-radius: 9999px;
+	}
+
+	.bottom-nav-link[aria-current='page'] {
+		color: var(--color-on-background);
+
+		.bottom-nav-indicator {
+			background: var(--color-nav-indicator);
+		}
+	}
+</style>

@@ -1,0 +1,149 @@
+---
+// Edits a saved run. Driven by scripts/run-editor.ts.
+---
+
+<dialog class="run-editor" aria-labelledby="run-editor-title">
+	<form method="dialog">
+		<h2 id="run-editor-title" class="run-editor-title">Edit run</h2>
+
+		<label class="run-field">
+			Project
+			<input class="text-field run-editor-project" maxlength="40" autocomplete="off" placeholder="No project" />
+		</label>
+		<label class="run-field">
+			Started
+			<input type="datetime-local" class="text-field run-editor-started" required />
+		</label>
+
+		<div class="run-field">
+			Run tags
+			<div class="run-editor-tags tag-list"></div>
+			<button type="button" class="dialog-button run-editor-tag-button">Edit run tags</button>
+		</div>
+
+		<ol class="stretch-list"></ol>
+		<button type="button" class="dialog-button run-editor-add">Add lap</button>
+
+		<p class="run-editor-total" role="status">Total <span></span></p>
+
+		<div class="run-editor-actions">
+			<button type="button" class="dialog-button run-editor-cancel">Cancel</button>
+			<button type="submit" class="dialog-button dialog-button-primary">Save run</button>
+		</div>
+	</form>
+</dialog>
+
+<template class="stretch-template">
+	<li class="stretch">
+		<fieldset>
+			<legend></legend>
+			<div class="stretch-time">
+				<label><input type="number" class="text-field" data-unit="h" min="0" step="1" inputmode="numeric" />h</label>
+				<label><input type="number" class="text-field" data-unit="m" min="0" step="1" inputmode="numeric" />m</label>
+				<label><input type="number" class="text-field" data-unit="s" min="0" step="0.01" inputmode="decimal" />s</label>
+			</div>
+			<p class="stretch-name"></p>
+			<div class="stretch-tags tag-list"></div>
+			<div class="stretch-actions">
+				<button type="button" class="dialog-button stretch-edit"></button>
+				<button type="button" class="dialog-button stretch-delete">Delete lap</button>
+			</div>
+		</fieldset>
+	</li>
+</template>
+
+<style is:global>
+	.run-editor {
+		width: min(100vw - 2 * var(--space-margin), 420px);
+		max-height: calc(100dvh - 2 * var(--space-margin));
+		padding: calc(var(--space) * 2);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container);
+		color: var(--color-on-background);
+
+		&::backdrop {
+			background: rgb(0 0 0 / 0.5);
+		}
+
+		.run-editor-title {
+			margin-bottom: var(--space);
+			font-size: 18px;
+		}
+
+		.run-field {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: calc(var(--space) / 2);
+			margin-bottom: calc(var(--space) * 2);
+			color: var(--color-on-surface-variant);
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		.stretch-list {
+			margin: 0 0 var(--space);
+			padding: 0;
+			list-style: none;
+		}
+
+		fieldset {
+			min-width: 0;
+			margin: 0 0 var(--space);
+			padding: var(--space);
+			border: 1px solid var(--color-outline-variant);
+			border-radius: var(--radius);
+		}
+
+		legend {
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		.stretch-time {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--space);
+
+			label {
+				display: flex;
+				align-items: center;
+				gap: calc(var(--space) / 2);
+			}
+
+			input {
+				min-width: 0;
+				padding-inline: var(--space);
+			}
+		}
+
+		.stretch-name {
+			margin-top: var(--space);
+			overflow-wrap: anywhere;
+		}
+
+		.stretch-name:empty {
+			display: none;
+		}
+
+		.stretch-tags {
+			margin-top: var(--space);
+		}
+
+		.stretch-actions,
+		.run-editor-actions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: var(--space);
+			margin-top: var(--space);
+		}
+
+		.run-editor-total {
+			margin-top: calc(var(--space) * 2);
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+		}
+	}
+</style>

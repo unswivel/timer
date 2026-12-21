@@ -1,0 +1,44 @@
+/*
+ * Colour themes. Each token is light-dark(light, dark), so a theme is declared
+ * once and `color-scheme` picks the side.
+ *
+ * Dark values come from DESIGN.md: "steel" from the front matter tokens, "soil"
+ * from the Colors section. DESIGN.md has no light palette; those are derived.
+ */
+:root {
+	color-scheme: light dark;
+
+	/* Steel (default) */
+	--color-background: light-dark(#fbf9fb, #131315);
+	--color-on-background: light-dark(#1b1b1d, #e4e2e4);
+	--color-surface-container: light-dark(#f0eef0, #1f2021);
+	--color-surface-container-highest: light-dark(#e4e2e4, #343537);
+	--color-on-surface-variant: light-dark(#44474d, #c4c6cd);
+	--color-outline-variant: light-dark(#c4c6cd, #44474d);
+	--color-primary: light-dark(#4e5f79, #b6c7e5);
+	--color-primary-container: #2a3b53;
+	--color-on-primary-container: #94a5c2;
+	--color-on-primary-action: #fff;
+	--color-nav-indicator: light-dark(#d4e3ff, #2a3b53);
+	--color-secondary: light-dark(#80561d, #f4bc7b);
+}
+
+:root[data-theme='soil'] {
+	--color-background: light-dark(#fbf4ec, #2a170f);
+	--color-on-background: light-dark(#2a170f, #f3e9e2);
+	--color-surface-container: light-dark(#f2e7db, #382720);
+	--color-surface-container-highest: light-dark(#e6d6c8, #4d403a);
+	--color-on-surface-variant: light-dark(#5c4a40, #d6c6bc);
+	--color-outline-variant: light-dark(#cfbbab, #6b5a52);
+	--color-primary: light-dark(#2a3b53, #f7d790);
+	--color-nav-indicator: light-dark(#f7d790, #4d403a);
+	--color-secondary: light-dark(#80561d, #dea96a);
+}
+
+:root[data-mode='light'] {
+	color-scheme: light;
+}
+
+:root[data-mode='dark'] {
+	color-scheme: dark;
+}

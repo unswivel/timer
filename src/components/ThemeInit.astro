@@ -1,0 +1,50 @@
+---
+// Runs inline in <head>, before first paint, to avoid a flash of the wrong
+// theme. That needs synchronous storage, hence localStorage, not IndexedDB.
+---
+
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+
+		const read = () => {
+			try {
+				return JSON.parse(localStorage.getItem('appearance')) ?? {};
+			} catch {
+				return {};
+			}
+		};
+
+		// Match the browser/status bar to the page background.
+		const paintChrome = () => {
+			if (!document.body) return;
+			const color = getComputedStyle(document.body).backgroundColor;
+			document.querySelector('meta[name="theme-color"]').content = color;
+		};
+
+		const apply = ({ theme = 'steel', mode = 'system' } = read()) => {
+			root.dataset.theme = theme;
+			root.dataset.mode = mode;
+			paintChrome();
+		};
+
+		window.appearance = {
+			set(change) {
+				const next = { theme: root.dataset.theme, mode: root.dataset.mode, ...change };
+				try {
+					localStorage.setItem('appearance', JSON.stringify(next));
+				} catch {
+					// Storage blocked: the choice lasts for this page only.
+				}
+				apply(next);
+			},
+		};
+
+		apply();
+		document.addEventListener('DOMContentLoaded', paintChrome);
+		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintChrome);
+		// Other tabs, and pages restored by back/forward navigation.
+		addEventListener('storage', () => apply());
+		addEventListener('pageshow', (event) => event.persisted && apply());
+	})();
+</script>

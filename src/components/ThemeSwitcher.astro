@@ -1,0 +1,129 @@
+---
+import Icon from './Icon.astro';
+
+const groups = [
+	{
+		name: 'theme',
+		legend: 'Theme',
+		options: [
+			{ value: 'steel', label: 'Steel' },
+			{ value: 'soil', label: 'Soil & Timber' },
+		],
+	},
+	{
+		name: 'mode',
+		legend: 'Appearance',
+		options: [
+			{ value: 'system', label: 'System' },
+			{ value: 'light', label: 'Light' },
+			{ value: 'dark', label: 'Dark' },
+		],
+	},
+];
+---
+
+<button
+	type="button"
+	class="theme-button"
+	popovertarget="theme-menu"
+	aria-label="Theme settings"
+	data-tooltip="Change theme"
+	data-tooltip-position="below-end"
+>
+	<Icon name="palette" />
+</button>
+
+<div id="theme-menu" class="theme-menu" popover>
+	{
+		groups.map((group) => (
+			<fieldset class="theme-group">
+				<legend>{group.legend}</legend>
+				{group.options.map((option) => (
+					<label class="theme-option">
+						<input type="radio" name={group.name} value={option.value} />
+						{option.label}
+					</label>
+				))}
+			</fieldset>
+		))
+	}
+</div>
+
+<script>
+	const menu = document.querySelector<HTMLElement>('.theme-menu')!;
+
+	// Reflect the current choice each time the menu opens.
+	menu.addEventListener('beforetoggle', () => {
+		for (const input of menu.querySelectorAll('input')) {
+			input.checked = document.documentElement.dataset[input.name] === input.value;
+		}
+	});
+
+	menu.addEventListener('change', (event) => {
+		const { name, value } = event.target as HTMLInputElement;
+		window.appearance.set({ [name]: value });
+	});
+</script>
+
+<style>
+	.theme-button {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		margin-block: -8px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--color-on-background);
+		cursor: pointer;
+	}
+
+	/* The open menu already says what the button does. */
+	:global(.app-bar:has(.theme-menu:popover-open)) .theme-button::after {
+		display: none;
+	}
+
+	.theme-menu {
+		inset: calc(72px + env(safe-area-inset-top)) max(var(--space-margin), 50% - 240px + var(--space-margin))
+			auto auto;
+		width: 240px;
+		max-height: calc(100dvh - 88px - env(safe-area-inset-top));
+		margin: 0;
+		padding: calc(var(--space) * 2);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container);
+		color: var(--color-on-background);
+	}
+
+	.theme-group {
+		margin: 0;
+		padding: 0;
+		border: 0;
+
+		& + .theme-group {
+			margin-top: calc(var(--space) * 2);
+		}
+
+		legend {
+			padding: 0;
+			color: var(--color-on-surface-variant);
+			font-size: 14px;
+			font-weight: 600;
+		}
+	}
+
+	.theme-option {
+		display: flex;
+		align-items: center;
+		gap: var(--space);
+		min-height: 40px;
+		cursor: pointer;
+
+		input {
+			accent-color: var(--color-primary);
+		}
+	}
+</style>

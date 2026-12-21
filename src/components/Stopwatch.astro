@@ -1,0 +1,338 @@
+---
+import '../styles/controls.css';
+import Icon from './Icon.astro';
+import EditDialog from './EditDialog.astro';
+import ProjectPicker from './ProjectPicker.astro';
+---
+
+<section class="stopwatch" data-status="idle">
+	<ProjectPicker />
+
+	<div class="dial" role="timer" aria-label="Elapsed time">
+		<span class="dial-hours"></span>
+		<span class="dial-main">00m 00s</span>
+		<span class="dial-fraction">00</span>
+	</div>
+
+	<div class="current-lap">
+		<button type="button" class="chip current-tag-button" disabled>
+			<Icon name="tag" />
+			<span class="current-tag-label">Tag lap 1</span>
+		</button>
+		<div class="current-tags tag-list" role="group" aria-label="Current lap tags"></div>
+		<p class="net" hidden>Net <span class="net-time"></span></p>
+	</div>
+
+	<ol class="lap-list" aria-label="Laps: number, name, lap time, total time" reversed></ol>
+
+	<div class="undo" role="status">
+		<div class="undo-bar" hidden>
+			<span class="undo-message"></span>
+			<button type="button" class="undo-button">Undo</button>
+		</div>
+	</div>
+
+	<div class="controls">
+		<button type="button" class="control control-reset" data-tooltip="Save and clear" disabled>
+			<Icon name="reset" />
+			<span class="control-label">Reset</span>
+		</button>
+		<button type="button" class="control control-toggle" data-tooltip="Start timing" disabled>
+			<Icon name="play" class="icon-play" />
+			<Icon name="pause" class="icon-pause" />
+			<span class="control-label">Start</span>
+		</button>
+		<button type="button" class="control control-lap" data-tooltip="Record a lap" disabled>
+			<Icon name="lap" />
+			<span class="control-label">Lap</span>
+		</button>
+	</div>
+
+	<EditDialog />
+</section>
+
+<script>
+	import '../scripts/stopwatch-view';
+</script>
+
+<style>
+	.stopwatch {
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: calc(var(--space) * 2);
+		min-height: 0;
+	}
+
+	.dial {
+		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: min(72vw, 30dvh, 320px);
+		aspect-ratio: 1;
+		margin-block: auto;
+		border: 8px solid var(--color-surface-container-highest);
+		border-radius: 50%;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stopwatch[data-status='running'] .dial {
+		border-color: var(--color-secondary);
+	}
+
+	.dial-main {
+		white-space: nowrap;
+		font-size: clamp(24px, min(5.5dvh, 10vw), 48px);
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
+	/* On their own line, so long runs still fit inside the ring. */
+	.dial-hours {
+		font-size: 18px;
+		line-height: 1.2;
+	}
+
+	.dial-hours:empty {
+		display: none;
+	}
+
+	.dial-fraction {
+		color: var(--color-secondary);
+		font-size: 32px;
+		line-height: 40px;
+	}
+
+	.current-lap {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: var(--space);
+		width: 100%;
+		min-height: 40px;
+	}
+
+	.current-tags {
+		/* One line, so adding tags never pushes the controls around. */
+		flex-wrap: nowrap;
+		min-width: 0;
+		overflow-x: auto;
+
+		:global(.tag) {
+			flex-shrink: 0;
+		}
+	}
+
+	.net {
+		flex-shrink: 0;
+		margin-left: auto;
+		color: var(--color-secondary);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.net[hidden] {
+		display: none;
+	}
+
+	.lap-list {
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-y: auto;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lap-list:empty {
+		display: none;
+	}
+
+	/* Once there are laps, the dial moves up to make room for them. */
+	.stopwatch:has(.lap) {
+		/* Smaller dial and gaps, so the controls stay on screen. */
+		gap: var(--space);
+
+		.dial {
+			width: min(60vw, 18dvh, 240px);
+			border-width: 4px;
+			margin-block: 0;
+		}
+
+		.dial-main {
+			font-size: clamp(20px, 3.6dvh, 40px);
+		}
+
+		.dial-fraction {
+			font-size: clamp(16px, 3dvh, 32px);
+			line-height: 1.2;
+		}
+
+		.lap-list {
+			flex: 1;
+			/* At least one row; more as the screen allows. */
+			min-height: 48px;
+		}
+	}
+
+	@media (max-height: 500px) {
+		.stopwatch {
+			gap: var(--space);
+
+			.dial {
+				flex-direction: row;
+				align-items: baseline;
+				gap: var(--space);
+				width: auto;
+				aspect-ratio: auto;
+				margin-block: 0;
+				border: 0;
+			}
+		}
+	}
+
+	/* Rows are created by script, so they need global selectors. */
+	.lap-list :global(.lap) {
+		border-bottom: 1px solid var(--color-outline-variant);
+	}
+
+	.lap-list :global(.lap:nth-child(odd)) {
+		background: var(--color-surface-container);
+	}
+
+	.lap-list :global(.lap-button) {
+		display: grid;
+		grid-template-columns: 2.5em minmax(0, 1fr) auto 16px;
+		align-items: center;
+		gap: calc(var(--space) * 1.5);
+		width: 100%;
+		min-height: 48px;
+		padding: calc(var(--space) / 2) var(--space);
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: right;
+		cursor: pointer;
+	}
+
+	.lap-list :global(.lap-button:focus-visible) {
+		outline-offset: -2px;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name) {
+		overflow: hidden;
+		text-align: left;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name:empty::before) {
+		color: var(--color-on-surface-variant);
+	}
+
+	.lap-list :global(.lap-button .icon) {
+		width: 16px;
+		height: 16px;
+		color: var(--color-on-surface-variant);
+	}
+
+	/* Lap time over running total: side by side they crowd out the name. */
+	.lap-list :global(.lap-split),
+	.lap-list :global(.lap-total) {
+		grid-column: 3;
+		white-space: nowrap;
+	}
+
+	.lap-list :global(.lap-split) {
+		grid-row: 1;
+		line-height: 20px;
+	}
+
+	.lap-list :global(.lap-total) {
+		grid-row: 2;
+		color: var(--color-on-surface-variant);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name),
+	.lap-list :global(.lap-button .icon) {
+		grid-row: 1 / span 2;
+	}
+
+	.lap-list :global(.lap-number) {
+		grid-column: 1;
+	}
+
+	.lap-list :global(.lap-name) {
+		grid-column: 2;
+	}
+
+	.lap-list :global(.lap-button .icon) {
+		grid-column: 4;
+	}
+
+	.lap-list :global(.lap-button .tag-list) {
+		grid-column: 2 / -1;
+		justify-content: flex-start;
+	}
+
+	.lap-list :global(.lap-excluded .lap-split) {
+		color: var(--color-on-surface-variant);
+		text-decoration: line-through;
+	}
+
+	.lap-list :global(.lap-name:empty::before) {
+		content: 'Add name';
+		font-size: 14px;
+	}
+
+	/* Floats over the content, so showing it does not move the controls. */
+	.undo {
+		position: absolute;
+		z-index: 2;
+		right: 0;
+		bottom: calc(80px + var(--space) * 2);
+		left: 0;
+	}
+
+	.undo-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space) var(--space) var(--space) calc(var(--space) * 2);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container-highest);
+	}
+
+	.undo-bar[hidden] {
+		display: none;
+	}
+
+	.undo-button {
+		min-width: 64px;
+		min-height: 48px;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--color-primary);
+		font: 600 14px/20px var(--font-inter);
+		cursor: pointer;
+	}
+
+	/* Very short screens: shorter controls. Kept last so it wins the cascade. */
+	@media (max-height: 500px) {
+		.undo {
+			bottom: calc(56px + var(--space) * 2);
+		}
+	}
+</style>

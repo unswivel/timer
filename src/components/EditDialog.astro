@@ -1,0 +1,102 @@
+---
+// Edits tags, and for a recorded lap its name too. Driven by scripts/edit-dialog.ts.
+---
+
+<dialog class="edit-dialog" aria-labelledby="edit-dialog-title">
+	<form method="dialog">
+		<h2 id="edit-dialog-title" class="edit-dialog-title"></h2>
+
+		<fieldset class="edit-section">
+			<legend>Tags</legend>
+			<div class="edit-tags edit-chips"></div>
+			<div class="edit-add">
+				<label class="visually-hidden" for="new-tag">New tag</label>
+				<input id="new-tag" class="text-field" placeholder="New tag" maxlength="60" autocomplete="off" autocapitalize="none" />
+				<button type="button" class="dialog-button edit-add-button">Add</button>
+			</div>
+			<p class="edit-hint">Start a tag with “-” (such as -break) to leave that time out of the net total.</p>
+		</fieldset>
+
+		<fieldset class="edit-section edit-name">
+			<legend>Lap name</legend>
+			<div class="edit-names edit-chips" role="group" aria-label="Recent names"></div>
+			<label class="visually-hidden" for="lap-name">Lap name (optional)</label>
+			<input id="lap-name" class="text-field" placeholder="Lap name (optional)" maxlength="40" autocomplete="off" enterkeyhint="done" />
+		</fieldset>
+
+		<div class="edit-actions">
+			<button type="button" class="dialog-button edit-cancel">Cancel</button>
+			<button type="submit" class="dialog-button dialog-button-primary">Save</button>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	.edit-dialog {
+		width: min(100vw - 2 * var(--space-margin), 360px);
+		max-height: calc(100dvh - 2 * var(--space-margin));
+		padding: calc(var(--space) * 2);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container);
+		color: var(--color-on-background);
+
+		&::backdrop {
+			background: rgb(0 0 0 / 0.5);
+			backdrop-filter: blur(12px);
+		}
+	}
+
+	.edit-dialog-title {
+		margin-bottom: var(--space);
+		font-size: 18px;
+	}
+
+	.edit-section {
+		min-width: 0;
+		margin: 0 0 calc(var(--space) * 2);
+		padding: 0;
+		border: 0;
+
+		legend {
+			margin-bottom: var(--space);
+			padding: 0;
+			color: var(--color-on-surface-variant);
+			font-size: 14px;
+			font-weight: 600;
+		}
+	}
+
+	.edit-section[hidden] {
+		display: none;
+	}
+
+	.edit-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space);
+		margin-bottom: var(--space);
+	}
+
+	.edit-chips:empty {
+		display: none;
+	}
+
+	.edit-add {
+		display: flex;
+		gap: var(--space);
+	}
+
+	.edit-hint {
+		margin-top: var(--space);
+		color: var(--color-on-surface-variant);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.edit-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--space);
+	}
+</style>
