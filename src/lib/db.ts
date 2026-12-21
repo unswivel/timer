@@ -59,3 +59,24 @@ export async function write(entries: [string, unknown][], deletions: string[] = 
 		transaction.onabort = () => reject(transaction.error);
 	});
 }
+
+/**
+ * Reads `keys` and writes back what `change` returns, in one transaction, so two
+ * tabs cannot both act on the same old values. `change` must be synchronous.
+ */
+export async function transact(keys: string[], change: (values: unknown[]) => [string, unknown][]): Promise<void> {
+	const db = await open();
+	return new Promise((resolve, reject) => {
+		const transaction = db.transaction(STORE, 'readwrite');
+		const store = transaction.objectStore(STORE);
+		const requests = keys.map((key) => store.get(key));
+		// Requests succeed in order, so by the last one every value is in.
+		requests.at(-1)!.onsuccess = () => {
+			for (const [key, value] of change(requests.map((request) => request.result))) store.put(value, key);
+			// As in set(): do not let leaving the page drop the write.
+			transaction.commit();
+		};
+		transaction.oncomplete = () => resolve();
+		transaction.onabort = () => reject(transaction.error);
+	});
+}

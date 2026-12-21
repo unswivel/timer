@@ -1,4 +1,5 @@
 ---
+import CountdownBadge from './CountdownBadge.astro';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 
 interface Props {
@@ -10,6 +11,7 @@ const { title } = Astro.props;
 
 <header class="app-bar">
 	<h1 class="app-bar-title">{title}</h1>
+	<CountdownBadge />
 	<ThemeSwitcher />
 </header>
 

@@ -22,6 +22,8 @@ export interface Countdown {
 	autoLap: boolean;
 	/** Start again after an auto-lap. Has no effect without autoLap. */
 	autoRestart: boolean;
+	/** Time the countdown from the start of the stopwatch's current lap. */
+	syncLap?: boolean;
 	/** Newest last, limited to MAX_LAPS. */
 	laps: CountdownLap[];
 }
@@ -49,13 +51,30 @@ export const setDuration = (timer: Countdown, duration: number): Countdown => ({
 	status: 'ready',
 });
 
-/** Starts, pauses or resumes. A finished timer starts over. */
-export function toggle(timer: Countdown, now = Date.now()): Countdown {
+/**
+ * Time left if counting had begun `lapElapsed` ago. Past the full duration, it
+ * aims for the next multiple of it, keeping in step with the lap's start.
+ */
+const inStep = (timer: Countdown, lapElapsed: number) => timer.duration - (lapElapsed % timer.duration);
+
+/** Re-times a running countdown from the start of the stopwatch's lap. */
+export function align(timer: Countdown, lapElapsed: number | undefined, now = Date.now()): Countdown {
+	if (timer.status !== 'running' || lapElapsed === undefined) return timer;
+	return { ...timer, endsAt: now + inStep(timer, lapElapsed) };
+}
+
+/**
+ * Starts, pauses or resumes. A finished timer starts over. `lapElapsed` is the
+ * time into the running stopwatch's lap, used for a synced start.
+ */
+export function toggle(timer: Countdown, now = Date.now(), lapElapsed?: number): Countdown {
 	if (timer.status === 'running') {
 		return { ...timer, status: 'paused', endsAt: null, remaining: remaining(timer, now) };
 	}
-	const left = timer.status === 'paused' ? timer.remaining : timer.duration;
+	let left = timer.status === 'paused' ? timer.remaining : timer.duration;
 	if (left <= 0) return timer;
+	// Resuming continues where it left off.
+	if (timer.status !== 'paused' && timer.syncLap && lapElapsed !== undefined) left = inStep(timer, lapElapsed);
 	return { ...timer, status: 'running', endsAt: now + left, remaining: left };
 }
 
@@ -68,29 +87,37 @@ export const reset = (timer: Countdown): Countdown => ({
 	laps: [],
 });
 
-/** Applies every finish that is due. `finished` is how many there were. */
-export function advance(timer: Countdown, now = Date.now()): { timer: Countdown; finished: number } {
+/**
+ * Applies every finish that is due. `finished` is how many there were, and
+ * `added` the laps recorded for them.
+ */
+export function advance(timer: Countdown, now = Date.now()): { timer: Countdown; finished: number; added: CountdownLap[] } {
 	if (timer.status !== 'running' || timer.endsAt === null || now < timer.endsAt) {
-		return { timer, finished: 0 };
+		return { timer, finished: 0, added: [] };
 	}
 	const repeat = timer.autoLap && timer.autoRestart;
 	const finished = repeat ? Math.floor((now - timer.endsAt) / timer.duration) + 1 : 1;
 
-	let laps = timer.laps;
+	let added: CountdownLap[] = [];
 	if (timer.autoLap) {
-		const before = laps.at(-1)?.number ?? 0;
+		const before = timer.laps.at(-1)?.number ?? 0;
 		const kept = Math.min(finished, MAX_LAPS);
-		const added = Array.from({ length: kept }, (_, index) => {
+		added = Array.from({ length: kept }, (_, index) => {
 			const cycle = finished - kept + index;
 			return { number: before + cycle + 1, duration: timer.duration, finishedAt: timer.endsAt! + cycle * timer.duration };
 		});
-		laps = [...laps, ...added].slice(-MAX_LAPS);
 	}
+	const laps = [...timer.laps, ...added].slice(-MAX_LAPS);
 
 	return {
 		finished,
+		added,
 		timer: repeat
 			? { ...timer, laps, endsAt: timer.endsAt + finished * timer.duration }
 			: { ...timer, laps, status: 'done', endsAt: null, remaining: 0 },
 	};
 }
+
+/** Hides a finished countdown, keeping its laps. */
+export const dismiss = (timer: Countdown): Countdown =>
+	timer.status === 'done' ? { ...timer, status: 'ready', remaining: timer.duration } : timer;

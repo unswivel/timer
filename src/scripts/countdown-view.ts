@@ -1,10 +1,7 @@
-import { soundAlarm, unlockAlarm } from '../lib/alarm';
-import { advance, initial, remaining, reset, setDuration, toggle, type Countdown } from '../lib/countdown';
-import { get, set } from '../lib/db';
-import { format } from '../lib/stopwatch';
-
-// Separate from the stopwatch, and never written to history.
-const KEY = 'countdown';
+import { unlockAlarm } from '../lib/alarm';
+import { align, initial, remaining, reset, setDuration, toggle, type Countdown } from '../lib/countdown';
+import { formatLeft, lapElapsed } from '../lib/stopwatch';
+import { apply, subscribe } from './countdown-engine';
 
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -16,6 +13,7 @@ const progress = find<SVGCircleElement>('.countdown-progress');
 const message = find('.countdown-message');
 const autoLap = find<HTMLInputElement>('.option-auto-lap');
 const autoRestart = find<HTMLInputElement>('.option-auto-restart');
+const syncLap = find<HTMLInputElement>('.option-sync');
 const list = find('.countdown-laps');
 const toggleButton = find<HTMLButtonElement>('.control-toggle');
 const toggleLabel = find('.control-toggle .control-label');
@@ -24,11 +22,8 @@ const resetButton = find<HTMLButtonElement>('.control-reset');
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
 
 let timer: Countdown = initial;
-let interval = 0;
-let loaded = false;
-
-/** "05m 00s", or "1h 05m 00s". Part seconds round up, so zero means finished. */
-const formatLeft = (ms: number) => format(Math.ceil(ms / 1000) * 1000).main;
+/** What is on screen, so ticks only redraw the time. */
+let drawn: Countdown | undefined;
 
 function renderTime() {
 	const left = remaining(timer);
@@ -72,51 +67,43 @@ function render() {
 	autoLap.checked = timer.autoLap;
 	autoRestart.disabled = !timer.autoLap;
 	autoRestart.checked = timer.autoLap && timer.autoRestart;
+	syncLap.disabled = false;
+	syncLap.checked = Boolean(timer.syncLap);
 	renderFields();
 	renderTime();
 	renderLaps();
-
-	clearInterval(interval);
-	// An interval, not animation frames: those stop in a background tab.
-	if (status === 'running') interval = window.setInterval(tick, 200);
 }
 
-function save() {
-	set(KEY, timer).catch((error) => console.warn('Could not save the timer', error));
-}
-
-function update(next: Countdown) {
+subscribe((next) => {
 	timer = next;
+	if (timer === drawn) return renderTime();
+	drawn = timer;
 	render();
-	save();
-}
-
-/** Applies anything that has reached zero, sounding the alarm once. */
-function catchUp() {
-	const result = advance(timer);
-	if (!result.finished) return false;
-	soundAlarm();
-	update(result.timer);
-	return true;
-}
-
-function tick() {
-	if (!catchUp()) renderTime();
-}
-
-/** Acts on the up-to-date state, in case zero passed since the last tick. */
-function act(change: (current: Countdown) => Countdown) {
-	catchUp();
-	update(change(timer));
-}
+});
 
 toggleButton.addEventListener('click', () => {
 	unlockAlarm();
-	act(toggle);
+	// The moment of the tap, not of the save that follows it.
+	const now = Date.now();
+	apply((current, watch) => toggle(current, now, lapElapsed(watch, now)));
 });
-resetButton.addEventListener('click', () => act(reset));
-autoLap.addEventListener('change', () => act((current) => ({ ...current, autoLap: autoLap.checked })));
-autoRestart.addEventListener('change', () => act((current) => ({ ...current, autoRestart: autoRestart.checked })));
+resetButton.addEventListener('click', () => apply(reset));
+autoLap.addEventListener('change', () => {
+	const { checked } = autoLap;
+	apply((current) => ({ ...current, autoLap: checked }));
+});
+autoRestart.addEventListener('change', () => {
+	const { checked } = autoRestart;
+	apply((current) => ({ ...current, autoRestart: checked }));
+});
+syncLap.addEventListener('change', () => {
+	const { checked } = syncLap;
+	// Turning it on re-times a countdown that is already running.
+	apply((current, watch) => {
+		const next = { ...current, syncLap: checked };
+		return checked ? align(next, lapElapsed(watch)) : next;
+	});
+});
 
 for (const field of fields) {
 	field.addEventListener('input', () => {
@@ -124,28 +111,9 @@ for (const field of fields) {
 			const input = fields.find((item) => item.dataset.unit === unit)!;
 			return Math.min(Number(input.max), Math.max(0, Math.floor(Number(input.value) || 0)));
 		};
-		update(setDuration(timer, (value('h') * 3600 + value('m') * 60 + value('s')) * 1000));
+		const duration = (value('h') * 3600 + value('m') * 60 + value('s')) * 1000;
+		apply((current) => setDuration(current, duration));
 	});
 	field.addEventListener('focus', () => field.select());
 	field.addEventListener('blur', renderFields);
 }
-
-async function restore() {
-	try {
-		timer = (await get<Countdown>(KEY)) ?? initial;
-	} catch (error) {
-		console.warn('Could not load the timer', error);
-	}
-	loaded = true;
-	if (!catchUp()) render();
-}
-
-restore();
-
-window.addEventListener('pageshow', (event) => event.persisted && restore());
-document.addEventListener('visibilitychange', () => {
-	// A running timer is already current in memory; reloading it could replay the alarm.
-	if (document.visibilityState !== 'visible' || !loaded) return;
-	if (timer.status === 'running') tick();
-	else restore();
-});

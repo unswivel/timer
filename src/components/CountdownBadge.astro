@@ -1,0 +1,66 @@
+---
+// The active countdown, shown in the app bar of every screen.
+import Icon from './Icon.astro';
+---
+
+<div class="badge" hidden>
+	<a class="badge-link" href="/timer/">
+		<Icon name="timer" />
+		<span class="visually-hidden">Countdown</span>
+		<span class="badge-time" role="timer"></span>
+	</a>
+	<button type="button" class="badge-dismiss" aria-label="Dismiss finished countdown" hidden>✕</button>
+</div>
+
+<script>
+	import '../scripts/countdown-badge';
+</script>
+
+<style>
+	.badge {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		margin-left: auto;
+		margin-right: var(--space);
+		border: 1px solid var(--color-secondary);
+		border-radius: 9999px;
+		color: var(--color-on-background);
+		font-size: 14px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.badge[hidden],
+	.badge-dismiss[hidden] {
+		display: none;
+	}
+
+	.badge-link {
+		display: flex;
+		align-items: center;
+		gap: calc(var(--space) / 2);
+		min-height: 36px;
+		padding: 0 var(--space);
+		color: inherit;
+		text-decoration: none;
+
+		:global(.icon) {
+			width: 16px;
+			height: 16px;
+			color: var(--color-secondary);
+		}
+	}
+
+	.badge-dismiss {
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		border-radius: 9999px;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+	}
+</style>

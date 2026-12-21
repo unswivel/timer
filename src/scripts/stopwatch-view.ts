@@ -173,8 +173,9 @@ currentTagButton.addEventListener('click', () => {
 		recentTags,
 		onSave(tags) {
 			rememberTags(tags);
-			// Another tab may have recorded this lap while the dialog was open.
+			// The countdown may have recorded this lap while the dialog was open.
 			if (watch.laps.length === count) update({ ...watch, currentTags: tags });
+			else if (watch.laps.length > count) update({ ...watch, lapTags: { ...watch.lapTags, [count]: tags } });
 		},
 	});
 });
@@ -297,6 +298,12 @@ async function restore() {
 }
 
 restore();
+
+// The countdown recorded a lap, or another tab changed the stopwatch.
+window.addEventListener('stopwatch-changed', (event) => {
+	watch = (event as CustomEvent<Stopwatch>).detail;
+	render();
+});
 
 // Pick up changes made elsewhere when returning via back/forward or another tab.
 window.addEventListener('pageshow', (event) => event.persisted && restore());

@@ -42,6 +42,19 @@ export const lap = (watch: Stopwatch, now = Date.now()): Stopwatch => ({
 	currentTags: [],
 });
 
+/** Time into the lap in progress, or undefined while the stopwatch is not running. */
+export const lapElapsed = (watch: Stopwatch, now = Date.now()) =>
+	watch.startedAt === null ? undefined : elapsed(watch, now) - (watch.laps.at(-1) ?? 0);
+
+/**
+ * Records a lap at an earlier moment. Ignored if the stopwatch was not running
+ * then, or already has a lap at or after that point.
+ */
+export function lapAt(watch: Stopwatch, time: number): Stopwatch {
+	if (watch.startedAt === null || time <= watch.startedAt) return watch;
+	return elapsed(watch, time) > (watch.laps.at(-1) ?? 0) ? lap(watch, time) : watch;
+}
+
 export const recordedLaps = (watch: Stopwatch) =>
 	watch.laps.map((total, index) => ({ total, name: watch.lapNames?.[index], tags: watch.lapTags?.[index] }));
 
@@ -67,6 +80,9 @@ export function format(ms: number) {
 		fraction: pad(hundredths),
 	};
 }
+
+/** "05m 00s" for time left. Part seconds round up, so zero means finished. */
+export const formatLeft = (ms: number) => format(Math.ceil(ms / 1000) * 1000).main;
 
 /** `format` as a single string, including hundredths. */
 export function formatFull(ms: number) {
