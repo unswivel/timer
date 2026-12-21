@@ -1,0 +1,259 @@
+---
+import '../styles/controls.css';
+import Icon from './Icon.astro';
+
+const units = [
+	{ unit: 'h', label: 'Hours', max: 99 },
+	{ unit: 'm', label: 'Minutes', max: 59 },
+	{ unit: 's', label: 'Seconds', max: 59 },
+];
+---
+
+<section class="countdown" data-status="ready">
+	<fieldset class="duration">
+		<legend class="visually-hidden">Timer length</legend>
+		{
+			units.map(({ unit, label, max }) => (
+				<label class="duration-field">
+					<input type="number" class="text-field" data-unit={unit} min="0" max={max} step="1" inputmode="numeric" aria-label={label} />
+					<span aria-hidden="true">{unit}</span>
+				</label>
+			))
+		}
+	</fieldset>
+
+	<div class="countdown-dial" role="timer" aria-label="Time remaining">
+		<svg class="countdown-ring" viewBox="0 0 100 100" aria-hidden="true">
+			<circle class="countdown-track" cx="50" cy="50" r="47" />
+			<circle class="countdown-progress" cx="50" cy="50" r="47" pathLength="1" />
+		</svg>
+		<span class="countdown-hours"></span>
+		<span class="countdown-time"></span>
+	</div>
+
+	<p class="countdown-message" role="status"></p>
+
+	<div class="options">
+		<label class="option">
+			<span>Auto-lap at zero</span>
+			<input type="checkbox" role="switch" class="option-auto-lap" disabled />
+		</label>
+		<label class="option">
+			<span>Restart after auto-lap</span>
+			<input type="checkbox" role="switch" class="option-auto-restart" disabled />
+		</label>
+	</div>
+
+	<ol class="countdown-laps" aria-label="Laps: number, length, finish time" reversed></ol>
+
+	<div class="controls">
+		<button type="button" class="control control-reset" data-tooltip="Reset and clear laps" disabled>
+			<Icon name="reset" />
+			<span class="control-label">Reset</span>
+		</button>
+		<button type="button" class="control control-toggle" disabled>
+			<Icon name="play" class="icon-play" />
+			<Icon name="pause" class="icon-pause" />
+			<span class="control-label">Start</span>
+		</button>
+		<!-- Balances the row, so Start sits where it does on the stopwatch. -->
+		<span class="control-spacer"></span>
+	</div>
+</section>
+
+<script>
+	import '../scripts/countdown-view';
+</script>
+
+<style>
+	.countdown {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		gap: calc(var(--space) * 2);
+		min-height: 0;
+	}
+
+	.duration {
+		display: flex;
+		justify-content: center;
+		gap: var(--space);
+		margin: auto 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.duration-field {
+		display: flex;
+		align-items: center;
+		gap: calc(var(--space) / 2);
+		font-size: 18px;
+
+		input {
+			width: 72px;
+			height: 64px;
+			font-size: 32px;
+			text-align: center;
+		}
+	}
+
+	/* The length fields show when ready; the dial once it has started. */
+	.countdown[data-status='ready'] .countdown-dial,
+	.countdown:not([data-status='ready']) .duration {
+		display: none;
+	}
+
+	.countdown-dial {
+		position: relative;
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: min(64vw, 28dvh, 280px);
+		aspect-ratio: 1;
+		margin: auto 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.countdown-ring {
+		position: absolute;
+		inset: 0;
+		fill: none;
+		stroke-width: 5;
+		transform: rotate(-90deg);
+	}
+
+	.countdown-track {
+		stroke: var(--color-surface-container-highest);
+	}
+
+	.countdown-progress {
+		stroke: var(--color-secondary);
+		stroke-dasharray: 1;
+	}
+
+	.countdown-hours {
+		font-size: 18px;
+		line-height: 1.2;
+	}
+
+	.countdown-hours:empty {
+		display: none;
+	}
+
+	.countdown-time {
+		font-size: clamp(20px, min(3.8dvh, 8vw), 40px);
+		white-space: nowrap;
+	}
+
+	.countdown-message {
+		color: var(--color-secondary);
+		font-weight: 600;
+	}
+
+	.countdown-message:empty {
+		position: absolute;
+	}
+
+	.options {
+		flex-shrink: 0;
+		width: 100%;
+	}
+
+	.option {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 48px;
+		border-bottom: 1px solid var(--color-outline-variant);
+		cursor: pointer;
+
+		input {
+			width: 24px;
+			height: 24px;
+			accent-color: var(--color-primary);
+		}
+
+		&:has(input:disabled) {
+			color: var(--color-on-surface-variant);
+			cursor: default;
+			opacity: 0.6;
+		}
+	}
+
+	.countdown-laps {
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		overflow-y: auto;
+		list-style: none;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.countdown-laps:empty {
+		display: none;
+	}
+
+	/* Once there are laps, make room for them. */
+	.countdown:has(.countdown-lap) {
+		gap: var(--space);
+
+		.countdown-dial {
+			width: min(56vw, 20dvh, 240px);
+			margin: 0;
+		}
+
+		.duration {
+			margin: 0;
+		}
+
+		.countdown-time {
+			font-size: clamp(18px, min(3dvh, 6vw), 32px);
+		}
+
+		.countdown-laps {
+			flex: 1;
+			min-height: 48px;
+		}
+	}
+
+	/* Rows are created by script, so they need global selectors. */
+	.countdown-laps :global(.countdown-lap) {
+		display: grid;
+		grid-template-columns: 3em 1fr auto;
+		padding: calc(var(--space) * 1.5) var(--space);
+		border-bottom: 1px solid var(--color-outline-variant);
+	}
+
+	.countdown-laps :global(.countdown-lap:nth-child(odd)) {
+		background: var(--color-surface-container);
+	}
+
+	.control-spacer {
+		width: 72px;
+	}
+
+	@media (max-height: 500px) {
+		.countdown {
+			gap: var(--space);
+
+			.duration input {
+				height: 48px;
+			}
+
+			.countdown-dial {
+				flex-direction: row;
+				gap: var(--space);
+				width: auto;
+				aspect-ratio: auto;
+				margin: 0;
+			}
+
+			.countdown-ring {
+				display: none;
+			}
+		}
+	}
+</style>

@@ -1,4 +1,5 @@
 ---
+import '../styles/controls.css';
 import Icon from './Icon.astro';
 import EditDialog from './EditDialog.astro';
 import ProjectPicker from './ProjectPicker.astro';
@@ -294,45 +295,6 @@ import ProjectPicker from './ProjectPicker.astro';
 		font-size: 14px;
 	}
 
-	.controls {
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: calc(var(--space) * 3);
-		margin-top: auto;
-	}
-
-	.control {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		width: 72px;
-		height: 72px;
-		padding: 0;
-		border: 2px solid var(--color-outline-variant);
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--color-on-background);
-		cursor: pointer;
-	}
-
-	.control:disabled {
-		cursor: default;
-		border-color: color-mix(in srgb, var(--color-outline-variant) 38%, transparent);
-	}
-
-	/* Fade the contents, not the button, so its tooltip stays readable. */
-	.control:disabled :global(.icon),
-	.control:disabled .control-label {
-		opacity: 0.38;
-	}
-
-	.control-label {
-		font: 500 12px/16px var(--font-inter);
-	}
-
 	/* Floats over the content, so showing it does not move the controls. */
 	.undo {
 		position: absolute;
@@ -367,34 +329,8 @@ import ProjectPicker from './ProjectPicker.astro';
 		cursor: pointer;
 	}
 
-	.control-toggle {
-		width: 112px;
-		height: 80px;
-		border: 0;
-		border-top: 1px solid var(--color-on-primary-container);
-		background: var(--color-primary-container);
-		color: var(--color-on-primary-action);
-	}
-
-	.control-toggle :global(.icon) {
-		width: 32px;
-		height: 32px;
-	}
-
-	.control-toggle :global(.icon-pause),
-	.stopwatch[data-status='running'] .control-toggle :global(.icon-play) {
-		display: none;
-	}
-
-	.stopwatch[data-status='running'] .control-toggle :global(.icon-pause) {
-		display: block;
-	}
 	/* Very short screens: shorter controls. Kept last so it wins the cascade. */
 	@media (max-height: 500px) {
-		.controls .control {
-			height: 56px;
-		}
-
 		.undo {
 			bottom: calc(56px + var(--space) * 2);
 		}
