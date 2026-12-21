@@ -10,16 +10,26 @@ import Icon from './Icon.astro';
 
 	<ol class="lap-list" aria-label="Laps: number, lap time, total time" reversed></ol>
 
+	<div class="undo" role="status">
+		<div class="undo-bar" hidden>
+			<span>Stopwatch reset</span>
+			<button type="button" class="undo-button">Undo</button>
+		</div>
+	</div>
+
 	<div class="controls">
-		<button type="button" class="control control-reset" aria-label="Reset" disabled>
+		<button type="button" class="control control-reset" data-tooltip="Clear time and laps" disabled>
 			<Icon name="reset" />
+			<span class="control-label">Reset</span>
 		</button>
-		<button type="button" class="control control-toggle" aria-label="Start" disabled>
+		<button type="button" class="control control-toggle" data-tooltip="Start timing" disabled>
 			<Icon name="play" class="icon-play" />
 			<Icon name="pause" class="icon-pause" />
+			<span class="control-label">Start</span>
 		</button>
-		<button type="button" class="control control-lap" aria-label="Lap" disabled>
+		<button type="button" class="control control-lap" data-tooltip="Record a lap" disabled>
 			<Icon name="lap" />
+			<span class="control-label">Lap</span>
 		</button>
 	</div>
 </section>
@@ -30,6 +40,7 @@ import Icon from './Icon.astro';
 
 <style>
 	.stopwatch {
+		position: relative;
 		flex: 1;
 		display: flex;
 		flex-direction: column;
@@ -121,10 +132,12 @@ import Icon from './Icon.astro';
 	}
 
 	.control {
-		display: grid;
-		place-items: center;
-		width: 64px;
-		height: 64px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 72px;
+		height: 72px;
 		padding: 0;
 		border: 2px solid var(--color-outline-variant);
 		border-radius: var(--radius);
@@ -134,8 +147,52 @@ import Icon from './Icon.astro';
 	}
 
 	.control:disabled {
-		opacity: 0.38;
 		cursor: default;
+		border-color: color-mix(in srgb, var(--color-outline-variant) 38%, transparent);
+	}
+
+	/* Fade the contents, not the button, so its tooltip stays readable. */
+	.control:disabled :global(.icon),
+	.control:disabled .control-label {
+		opacity: 0.38;
+	}
+
+	.control-label {
+		font: 500 12px/16px var(--font-inter);
+	}
+
+	/* Floats over the content, so showing it does not move the controls. */
+	.undo {
+		position: absolute;
+		z-index: 2;
+		right: 0;
+		bottom: calc(80px + var(--space) * 2);
+		left: 0;
+	}
+
+	.undo-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space) var(--space) var(--space) calc(var(--space) * 2);
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-container-highest);
+	}
+
+	.undo-bar[hidden] {
+		display: none;
+	}
+
+	.undo-button {
+		min-width: 64px;
+		min-height: 48px;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--color-primary);
+		font: 600 14px/20px var(--font-inter);
+		cursor: pointer;
 	}
 
 	.control-toggle {

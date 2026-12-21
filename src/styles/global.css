@@ -44,5 +44,60 @@ p {
 	height: 1px;
 	overflow: hidden;
 	clip-path: inset(50%);
+		font-family: var(--font-inter);
 	white-space: nowrap;
+}
+
+/*
+ * Tooltips: add data-tooltip="…" to a control. Shown above it, or below and
+ * right-aligned with data-tooltip-position="below-end". Touch screens have no
+ * hover, so they are limited to devices that do, plus keyboard focus.
+ */
+[data-tooltip] {
+	position: relative;
+
+	&::after {
+		content: attr(data-tooltip);
+		position: absolute;
+		z-index: 1;
+		bottom: calc(100% + var(--space));
+		left: 50%;
+		translate: -50%;
+		padding: calc(var(--space) / 2) var(--space);
+		border-radius: var(--radius);
+		background: var(--color-on-background);
+		color: var(--color-background);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		font-family: var(--font-inter);
+		white-space: nowrap;
+		pointer-events: none;
+		visibility: hidden;
+		opacity: 0;
+		transition:
+			opacity 0.15s,
+			visibility 0.15s;
+	}
+
+	&[data-tooltip-position='below-end']::after {
+		top: calc(100% + var(--space));
+		right: 0;
+		bottom: auto;
+		left: auto;
+		translate: none;
+	}
+
+	&:focus-visible::after {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
+@media (hover: hover) {
+	[data-tooltip]:hover::after {
+		visibility: visible;
+		opacity: 1;
+		transition-delay: 0.4s;
+	}
 }

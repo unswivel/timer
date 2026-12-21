@@ -22,7 +22,14 @@ const groups = [
 ];
 ---
 
-<button type="button" class="theme-button" popovertarget="theme-menu" aria-label="Theme settings">
+<button
+	type="button"
+	class="theme-button"
+	popovertarget="theme-menu"
+	aria-label="Theme settings"
+	data-tooltip="Change theme"
+	data-tooltip-position="below-end"
+>
 	<Icon name="palette" />
 </button>
 
@@ -71,6 +78,11 @@ const groups = [
 		background: transparent;
 		color: var(--color-on-background);
 		cursor: pointer;
+	}
+
+	/* The open menu already says what the button does. */
+	:global(.app-bar:has(.theme-menu:popover-open)) .theme-button::after {
+		display: none;
 	}
 
 	.theme-menu {
