@@ -1,6 +1,6 @@
 # timer
 
-Time tracker sample PWA: an offline-first countdown timer and stopwatch with projects, lap names, tags and history, built with Astro, hosted on Netlify.
+Time tracker sample PWA: an offline-first countdown timer and stopwatch with projects, lap names, tags and an editable, selectable history, built with Astro, hosted on Netlify.
 
 ```sh
 pnpm install
