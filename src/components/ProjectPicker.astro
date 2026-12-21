@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div class="project">
+	<div class="project-recent" role="group" aria-label="Start a recent project" hidden></div>
+	<template class="project-chip-template">
+		<button type="button" class="chip"><Icon name="play" /><span class="chip-label"></span></button>
+	</template>
+	<label class="visually-hidden" for="project-name">Project (optional)</label>
+	<input id="project-name" class="text-field" placeholder="Project (optional)" maxlength="40" autocomplete="off" enterkeyhint="done" />
+</div>
+
+<style>
+	.project {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		gap: var(--space);
+		width: 100%;
+	}
+
+	.project-recent {
+		display: flex;
+		gap: var(--space);
+		overflow-x: auto;
+		/* Room for the focus ring, which the scroll container would clip. */
+		padding: 4px;
+	}
+
+	.project-recent[hidden] {
+		display: none;
+	}
+</style>

@@ -9,6 +9,10 @@ export interface Stopwatch {
 	accumulated: number;
 	/** Total elapsed time at each lap, oldest first. */
 	laps: number[];
+	/** Optional project this run belongs to. */
+	project?: string;
+	/** Optional lap names, keyed by index into `laps`. */
+	lapNames?: Record<number, string>;
 }
 
 export const initial: Stopwatch = { startedAt: null, accumulated: 0, laps: [] };
@@ -25,6 +29,14 @@ export const lap = (watch: Stopwatch, now = Date.now()): Stopwatch => ({
 	...watch,
 	laps: [...watch.laps, elapsed(watch, now)],
 });
+
+/** An empty name removes the lap's name. */
+export function nameLap(watch: Stopwatch, index: number, name: string): Stopwatch {
+	const lapNames = { ...watch.lapNames };
+	if (name) lapNames[index] = name;
+	else delete lapNames[index];
+	return { ...watch, lapNames };
+}
 
 /** Splits a duration into the large "h:mm:ss" part and the hundredths. */
 export function format(ms: number) {

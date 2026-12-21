@@ -1,14 +1,18 @@
 ---
 import Icon from './Icon.astro';
+import LapNameDialog from './LapNameDialog.astro';
+import ProjectPicker from './ProjectPicker.astro';
 ---
 
 <section class="stopwatch" data-status="idle">
+	<ProjectPicker />
+
 	<div class="dial" role="timer" aria-label="Elapsed time">
 		<span class="dial-main">00:00</span>
 		<span class="dial-fraction">00</span>
 	</div>
 
-	<ol class="lap-list" aria-label="Laps: number, lap time, total time" reversed></ol>
+	<ol class="lap-list" aria-label="Laps: number, name, lap time, total time" reversed></ol>
 
 	<div class="undo" role="status">
 		<div class="undo-bar" hidden>
@@ -32,6 +36,8 @@ import Icon from './Icon.astro';
 			<span class="control-label">Lap</span>
 		</button>
 	</div>
+
+	<LapNameDialog />
 </section>
 
 <script>
@@ -55,7 +61,7 @@ import Icon from './Icon.astro';
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		width: min(72vw, 38dvh, 320px);
+		width: min(72vw, 32dvh, 320px);
 		aspect-ratio: 1;
 		margin-block: auto;
 		border: 8px solid var(--color-surface-container-highest);
@@ -68,7 +74,7 @@ import Icon from './Icon.astro';
 	}
 
 	.dial-main {
-		font-size: clamp(32px, 9dvh, 64px);
+		font-size: clamp(28px, 7.5dvh, 64px);
 		font-weight: 400;
 		line-height: 1.1;
 	}
@@ -94,32 +100,92 @@ import Icon from './Icon.astro';
 
 	/* Once there are laps, the dial moves up to make room for them. */
 	.stopwatch:has(.lap) {
+		/* Smaller dial and gaps, so the controls stay on screen. */
+		gap: calc(var(--space) * 1.5);
+
 		.dial {
+			width: min(60vw, 20dvh, 240px);
+			border-width: 4px;
 			margin-block: 0;
+		}
+
+		.dial-main {
+			font-size: clamp(24px, 5dvh, 48px);
+		}
+
+		.dial-fraction {
+			font-size: clamp(16px, 3dvh, 32px);
+			line-height: 1.2;
 		}
 
 		.lap-list {
 			flex: 1;
-			min-height: 0;
+			/* At least one row; more as the screen allows. */
+			min-height: 48px;
+		}
+	}
+
+	@media (max-height: 500px) {
+		.stopwatch {
+			gap: var(--space);
+
+			.dial {
+				flex-direction: row;
+				align-items: baseline;
+				gap: var(--space);
+				width: auto;
+				aspect-ratio: auto;
+				margin-block: 0;
+				border: 0;
+			}
 		}
 	}
 
 	/* Rows are created by script, so they need global selectors. */
 	.lap-list :global(.lap) {
-		display: grid;
-		grid-template-columns: 1fr 2fr 2fr;
-		padding: var(--space) calc(var(--space) * 2);
 		border-bottom: 1px solid var(--color-outline-variant);
-		text-align: right;
 	}
 
 	.lap-list :global(.lap:nth-child(odd)) {
 		background: var(--color-surface-container);
 	}
 
-	.lap-list :global(.lap span:first-child) {
-		color: var(--color-on-surface-variant);
+	.lap-list :global(.lap-button) {
+		display: grid;
+		grid-template-columns: 2.5em minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: calc(var(--space) * 1.5);
+		width: 100%;
+		min-height: 48px;
+		padding: var(--space);
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: right;
+		cursor: pointer;
+	}
+
+	.lap-list :global(.lap-button:focus-visible) {
+		outline-offset: -2px;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name) {
+		overflow: hidden;
 		text-align: left;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.lap-list :global(.lap-number),
+	.lap-list :global(.lap-name:empty::before) {
+		color: var(--color-on-surface-variant);
+	}
+
+	.lap-list :global(.lap-name:empty::before) {
+		content: 'Add name';
+		font-size: 14px;
 	}
 
 	.controls {
@@ -216,5 +282,15 @@ import Icon from './Icon.astro';
 
 	.stopwatch[data-status='running'] .control-toggle :global(.icon-pause) {
 		display: block;
+	}
+	/* Very short screens: shorter controls. Kept last so it wins the cascade. */
+	@media (max-height: 500px) {
+		.controls .control {
+			height: 56px;
+		}
+
+		.undo {
+			bottom: calc(56px + var(--space) * 2);
+		}
 	}
 </style>

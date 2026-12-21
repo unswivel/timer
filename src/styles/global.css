@@ -58,6 +58,8 @@ p {
 
 	&::after {
 		content: attr(data-tooltip);
+		/* Empty alternative text keeps the hint out of the button's accessible name. */
+		content: attr(data-tooltip) / '';
 		position: absolute;
 		z-index: 1;
 		bottom: calc(100% + var(--space));
@@ -100,4 +102,56 @@ p {
 		opacity: 1;
 		transition-delay: 0.4s;
 	}
+}
+
+/* Shared by markup that scripts create, so these cannot be component-scoped. */
+.text-field {
+	width: 100%;
+	min-height: 48px;
+	padding: var(--space) calc(var(--space) * 1.5);
+	border: 1px solid var(--color-outline-variant);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-on-background);
+	font: 400 16px/24px var(--font-inter);
+}
+
+.chip {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: calc(var(--space) / 2);
+	max-width: 200px;
+	min-height: 40px;
+	padding: 0 calc(var(--space) * 2);
+	border: 1px solid var(--color-outline-variant);
+	border-radius: 9999px;
+	background: var(--color-surface-container);
+	color: var(--color-on-background);
+	font: 600 14px/20px var(--font-inter);
+	cursor: pointer;
+
+	.icon {
+		flex-shrink: 0;
+		width: 16px;
+		height: 16px;
+		color: var(--color-secondary);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.38;
+	}
+
+	/* The project on the clock stays fully visible. */
+	&[aria-current='true'] {
+		border-color: var(--color-secondary);
+		opacity: 1;
+	}
+}
+
+.chip-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
